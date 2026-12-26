@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate.*
 import androidx.preference.PreferenceManager
 import com.darkempire78.opencalculator.history.History
+import com.darkempire78.opencalculator.util.SpeechRatePreference
 import com.google.gson.Gson
 
 class MyPreferences(context: Context) {
@@ -22,6 +23,7 @@ class MyPreferences(context: Context) {
         private const val KEY_SCIENTIFIC_MODE_ENABLED_BY_DEFAULT = "darkempire78.opencalculator.SCIENTIFIC_MODE_ENABLED_BY_DEFAULT"
         private const val KEY_RADIANS_INSTEAD_OF_DEGREES_BY_DEFAULT = "darkempire78.opencalculator.RADIANS_INSTEAD_OF_DEGREES_BY_DEFAULT"
         private const val KEY_NUMBER_PRECISION = "darkempire78.opencalculator.NUMBER_PRECISION"
+        private const val KEY_DIGIT_GROUPING_ENABLED = "darkempire78.opencalculator.DIGIT_GROUPING_ENABLED"
         private const val KEY_WRITE_NUMBER_INTO_SCIENTIC_NOTATION = "darkempire78.opencalculator.WRITE_NUMBER_INTO_SCIENTIC_NOTATION"
         private const val KEY_LONG_CLICK_TO_COPY_VALUE = "darkempire78.opencalculator.LONG_CLICK_TO_COPY_VALUE"
         private const val KEY_ADD_MODULO_BUTTON = "darkempire78.opencalculator.ADD_MODULO_BUTTON"
@@ -29,8 +31,14 @@ class MyPreferences(context: Context) {
         private const val KEY_DELETE_HISTORY_ON_SWIPE = "darkempire78.opencalculator.DELETE_HISTORY_ELEMENT_ON_SWIPE"
         private const val KEY_AUTO_SAVE_CALCULATION_WITHOUT_EQUAL_BUTTON = "darkempire78.opencalculator.AUTO_SAVE_CALCULATION_WITHOUT_EQUAL_BUTTON"
         private const val KEY_MOVE_BACK_BUTTON_LEFT = "darkempire78.opencalculator.MOVE_BACK_BUTTON_LEFT"
-        private const val KEY_NUMBERING_SYSTEM = "darkempire78.opencalculator.NUMBERING_SYSTEM"
         private const val KEY_SHOW_ON_LOCK_SCREEN = "darkempire78.opencalculator.KEY_SHOW_ON_LOCK_SCREEN"
+        private const val KEY_KEYPAD_LAYOUT = "darkempire78.opencalculator.KEYPAD_LAYOUT"
+
+        // 本地语音（AudioTrack + assets PCM），不依赖系统 TTS
+        const val KEY_VOICE_ENABLED = "darkempire78.opencalculator.VOICE_ENABLED"
+        const val KEY_VOICE_KEY_PRESS = "darkempire78.opencalculator.VOICE_KEY_PRESS"
+        const val KEY_VOICE_SPEECH_RATE_PRESET = "darkempire78.opencalculator.VOICE_SPEECH_RATE_PRESET"
+        const val KEY_VOICE_PREVIEW = "darkempire78.opencalculator.VOICE_PREVIEW"
     }
 
     private val preferences = PreferenceManager.getDefaultSharedPreferences(context)
@@ -51,10 +59,12 @@ class MyPreferences(context: Context) {
         set(value) = preferences.edit().putString(KEY_HISTORY, value).apply()
     var preventPhoneFromSleepingMode = preferences.getBoolean(KEY_PREVENT_PHONE_FROM_SLEEPING, false)
         set(value) = preferences.edit().putBoolean(KEY_PREVENT_PHONE_FROM_SLEEPING, value).apply()
-    var historySize = preferences.getString(KEY_HISTORY_SIZE, "50")
+    var historySize = preferences.getString(KEY_HISTORY_SIZE, "-1")
         set(value) = preferences.edit().putString(KEY_HISTORY_SIZE, value).apply()
     var numberPrecision = preferences.getString(KEY_NUMBER_PRECISION, "10")
         set(value) = preferences.edit().putString(KEY_NUMBER_PRECISION, value).apply()
+    var digitGroupingEnabled = preferences.getBoolean(KEY_DIGIT_GROUPING_ENABLED, false)
+        set(value) = preferences.edit().putBoolean(KEY_DIGIT_GROUPING_ENABLED, value).apply()
     var numberIntoScientificNotation = preferences.getBoolean(KEY_WRITE_NUMBER_INTO_SCIENTIC_NOTATION, false)
         set(value) = preferences.edit().putBoolean(KEY_WRITE_NUMBER_INTO_SCIENTIC_NOTATION, value).apply()
     var longClickToCopyValue = preferences.getBoolean(KEY_LONG_CLICK_TO_COPY_VALUE, true)
@@ -66,17 +76,38 @@ class MyPreferences(context: Context) {
     var deleteHistoryOnSwipe = preferences.getBoolean(KEY_DELETE_HISTORY_ON_SWIPE, true)
         set(value) = preferences.edit().putBoolean(KEY_DELETE_HISTORY_ON_SWIPE, value).apply()
 
-    var autoSaveCalculationWithoutEqualButton = preferences.getBoolean(KEY_AUTO_SAVE_CALCULATION_WITHOUT_EQUAL_BUTTON, true)
+    var autoSaveCalculationWithoutEqualButton = preferences.getBoolean(KEY_AUTO_SAVE_CALCULATION_WITHOUT_EQUAL_BUTTON, false)
         set(value) = preferences.edit().putBoolean(KEY_AUTO_SAVE_CALCULATION_WITHOUT_EQUAL_BUTTON, value).apply()
 
     var moveBackButtonLeft = preferences.getBoolean(KEY_MOVE_BACK_BUTTON_LEFT, false)
         set(value) = preferences.edit().putBoolean(KEY_MOVE_BACK_BUTTON_LEFT, value).apply()
 
-    var numberingSystem = preferences.getInt(KEY_NUMBERING_SYSTEM, 0)
-        set(value) = preferences.edit().putInt(KEY_NUMBERING_SYSTEM, value).apply()
+
+    var keypadLayout = preferences.getString(KEY_KEYPAD_LAYOUT, "native")
+        set(value) = preferences.edit().putString(KEY_KEYPAD_LAYOUT, value).apply()
 
     var showOnLockScreen = preferences.getBoolean(KEY_SHOW_ON_LOCK_SCREEN, true)
         set(value) = preferences.edit().putBoolean(KEY_SHOW_ON_LOCK_SCREEN, value).apply()
+
+    /** 语音播报总开关，默认关闭。 */
+    var voiceEnabled = preferences.getBoolean(KEY_VOICE_ENABLED, false)
+        set(value) = preferences.edit().putBoolean(KEY_VOICE_ENABLED, value).apply()
+
+    /** 按键报数（按下数字键时读出该数字），默认开启（仅在 voiceEnabled 时生效）。 */
+    var voiceKeyPress = preferences.getBoolean(KEY_VOICE_KEY_PRESS, true)
+        set(value) = preferences.edit().putBoolean(KEY_VOICE_KEY_PRESS, value).apply()
+
+    /**
+     * 语音语速档位 0..5（对应 0.6x/0.8x/1.0x/1.25x/1.5x/2.0x），默认档位 2（1.0x）。
+     * ListPreference 以字符串持久化，这里兼容 Int/String 两种历史值。
+     */
+    var voiceSpeechRatePreset: Int
+        get() = SpeechRatePreference.fromValue(
+            preferences.all[KEY_VOICE_SPEECH_RATE_PRESET]?.toString()
+        )
+        set(value) = preferences.edit()
+            .putString(KEY_VOICE_SPEECH_RATE_PRESET, SpeechRatePreference.clamp(value).toString())
+            .apply()
 
 
     fun getHistory(): MutableList<History> {

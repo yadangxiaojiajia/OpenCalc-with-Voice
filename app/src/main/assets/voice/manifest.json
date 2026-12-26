@@ -1,0 +1,446 @@
+{
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "generator": "tools/generate_voice_clips.py",
+  "format": {
+    "container": "raw pcm_s16le",
+    "sampleRate": 16000,
+    "channels": 1,
+    "bits": 16
+  },
+  "gapMs": 8,
+  "rates": [
+    {
+      "preset": 0,
+      "speed": "0.6",
+      "dir": "rate0",
+      "edgeRate": "-40%"
+    },
+    {
+      "preset": 1,
+      "speed": "0.8",
+      "dir": "rate1",
+      "edgeRate": "-20%"
+    },
+    {
+      "preset": 2,
+      "speed": "1.0",
+      "dir": "rate2",
+      "edgeRate": "+0%"
+    },
+    {
+      "preset": 3,
+      "speed": "1.25",
+      "dir": "rate3",
+      "edgeRate": "+25%"
+    },
+    {
+      "preset": 4,
+      "speed": "1.5",
+      "dir": "rate4",
+      "edgeRate": "+50%"
+    },
+    {
+      "preset": 5,
+      "speed": "2.0",
+      "dir": "rate5",
+      "edgeRate": "+100%"
+    }
+  ],
+  "tokens": [
+    {
+      "id": 1,
+      "file": "t01.pcm",
+      "text": "零"
+    },
+    {
+      "id": 2,
+      "file": "t02.pcm",
+      "text": "一"
+    },
+    {
+      "id": 3,
+      "file": "t03.pcm",
+      "text": "二"
+    },
+    {
+      "id": 4,
+      "file": "t04.pcm",
+      "text": "三"
+    },
+    {
+      "id": 5,
+      "file": "t05.pcm",
+      "text": "四"
+    },
+    {
+      "id": 6,
+      "file": "t06.pcm",
+      "text": "五"
+    },
+    {
+      "id": 7,
+      "file": "t07.pcm",
+      "text": "六"
+    },
+    {
+      "id": 8,
+      "file": "t08.pcm",
+      "text": "七"
+    },
+    {
+      "id": 9,
+      "file": "t09.pcm",
+      "text": "八"
+    },
+    {
+      "id": 10,
+      "file": "t10.pcm",
+      "text": "九"
+    },
+    {
+      "id": 11,
+      "file": "t11.pcm",
+      "text": "十"
+    },
+    {
+      "id": 12,
+      "file": "t12.pcm",
+      "text": "百"
+    },
+    {
+      "id": 13,
+      "file": "t13.pcm",
+      "text": "千"
+    },
+    {
+      "id": 14,
+      "file": "t14.pcm",
+      "text": "万"
+    },
+    {
+      "id": 15,
+      "file": "t15.pcm",
+      "text": "亿"
+    },
+    {
+      "id": 16,
+      "file": "t16.pcm",
+      "text": "点"
+    },
+    {
+      "id": 17,
+      "file": "t17.pcm",
+      "text": "负"
+    },
+    {
+      "id": 18,
+      "file": "t18.pcm",
+      "text": "乘"
+    },
+    {
+      "id": 19,
+      "file": "t19.pcm",
+      "text": "以"
+    },
+    {
+      "id": 20,
+      "file": "t20.pcm",
+      "text": "的"
+    },
+    {
+      "id": 21,
+      "file": "t21.pcm",
+      "text": "次"
+    },
+    {
+      "id": 22,
+      "file": "t22.pcm",
+      "text": "方"
+    },
+    {
+      "id": 23,
+      "file": "t23.pcm",
+      "text": "等"
+    },
+    {
+      "id": 24,
+      "file": "t24.pcm",
+      "text": "于"
+    },
+    {
+      "id": 25,
+      "file": "t25.pcm",
+      "text": "清"
+    },
+    {
+      "id": 26,
+      "file": "t26.pcm",
+      "text": "空"
+    },
+    {
+      "id": 27,
+      "file": "t27.pcm",
+      "text": "错"
+    },
+    {
+      "id": 28,
+      "file": "t28.pcm",
+      "text": "误"
+    },
+    {
+      "id": 29,
+      "file": "t29.pcm",
+      "text": "除"
+    },
+    {
+      "id": 30,
+      "file": "t30.pcm",
+      "text": "数"
+    },
+    {
+      "id": 31,
+      "file": "t31.pcm",
+      "text": "不"
+    },
+    {
+      "id": 32,
+      "file": "t32.pcm",
+      "text": "能"
+    },
+    {
+      "id": 33,
+      "file": "t33.pcm",
+      "text": "为"
+    },
+    {
+      "id": 34,
+      "file": "t34.pcm",
+      "text": "语"
+    },
+    {
+      "id": 35,
+      "file": "t35.pcm",
+      "text": "法"
+    },
+    {
+      "id": 36,
+      "file": "t36.pcm",
+      "text": "定"
+    },
+    {
+      "id": 37,
+      "file": "t37.pcm",
+      "text": "义"
+    },
+    {
+      "id": 38,
+      "file": "t38.pcm",
+      "text": "域"
+    },
+    {
+      "id": 39,
+      "file": "t39.pcm",
+      "text": "超"
+    },
+    {
+      "id": 40,
+      "file": "t40.pcm",
+      "text": "出"
+    },
+    {
+      "id": 41,
+      "file": "t41.pcm",
+      "text": "范"
+    },
+    {
+      "id": 42,
+      "file": "t42.pcm",
+      "text": "围"
+    },
+    {
+      "id": 43,
+      "file": "t43.pcm",
+      "text": "无"
+    },
+    {
+      "id": 44,
+      "file": "t44.pcm",
+      "text": "效"
+    },
+    {
+      "id": 45,
+      "file": "t45.pcm",
+      "text": "计"
+    },
+    {
+      "id": 46,
+      "file": "t46.pcm",
+      "text": "算"
+    },
+    {
+      "id": 47,
+      "file": "t47.pcm",
+      "text": "结"
+    },
+    {
+      "id": 48,
+      "file": "t48.pcm",
+      "text": "果"
+    },
+    {
+      "id": 49,
+      "file": "t49.pcm",
+      "text": "值"
+    },
+    {
+      "id": 50,
+      "file": "t50.pcm",
+      "text": "加"
+    },
+    {
+      "id": 51,
+      "file": "t51.pcm",
+      "text": "减"
+    },
+    {
+      "id": 52,
+      "file": "t52.pcm",
+      "text": "分"
+    },
+    {
+      "id": 53,
+      "file": "t53.pcm",
+      "text": "号"
+    },
+    {
+      "id": 54,
+      "file": "t54.pcm",
+      "text": "阶"
+    },
+    {
+      "id": 55,
+      "file": "t55.pcm",
+      "text": "根"
+    },
+    {
+      "id": 56,
+      "file": "t56.pcm",
+      "text": "平"
+    },
+    {
+      "id": 57,
+      "file": "t57.pcm",
+      "text": "归"
+    },
+    {
+      "id": 58,
+      "file": "t58.pcm",
+      "text": "左"
+    },
+    {
+      "id": 59,
+      "file": "t59.pcm",
+      "text": "右"
+    },
+    {
+      "id": 60,
+      "file": "t60.pcm",
+      "text": "括"
+    },
+    {
+      "id": 61,
+      "file": "t61.pcm",
+      "text": "左括号"
+    },
+    {
+      "id": 62,
+      "file": "t62.pcm",
+      "text": "右括号"
+    },
+    {
+      "id": 63,
+      "file": "t63.pcm",
+      "text": "百分号"
+    },
+    {
+      "id": 64,
+      "file": "t64.pcm",
+      "text": "除以"
+    },
+    {
+      "id": 65,
+      "file": "t65.pcm",
+      "text": "次方"
+    },
+    {
+      "id": 66,
+      "file": "t66.pcm",
+      "text": "平方"
+    },
+    {
+      "id": 67,
+      "file": "t67.pcm",
+      "text": "阶乘"
+    },
+    {
+      "id": 68,
+      "file": "t68.pcm",
+      "text": "根号"
+    },
+    {
+      "id": 69,
+      "file": "t69.pcm",
+      "text": "等于"
+    },
+    {
+      "id": 70,
+      "file": "t70.pcm",
+      "text": "归零"
+    },
+    {
+      "id": 71,
+      "file": "t71.pcm",
+      "text": "清空"
+    },
+    {
+      "id": 72,
+      "file": "t72.pcm",
+      "text": "语法错误"
+    },
+    {
+      "id": 73,
+      "file": "t73.pcm",
+      "text": "定义域错误"
+    },
+    {
+      "id": 74,
+      "file": "t74.pcm",
+      "text": "无效结果"
+    },
+    {
+      "id": 75,
+      "file": "t75.pcm",
+      "text": "数值超出范围"
+    },
+    {
+      "id": 76,
+      "file": "t76.pcm",
+      "text": "除数不能为零"
+    },
+    {
+      "id": 77,
+      "file": "t77.pcm",
+      "text": "乘以"
+    },
+    {
+      "id": 78,
+      "file": "t78.pcm",
+      "text": "乘以十的"
+    },
+    {
+      "id": 79,
+      "file": "t79.pcm",
+      "text": "删除"
+    }
+  ]
+}

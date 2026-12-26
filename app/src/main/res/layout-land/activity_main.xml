@@ -597,7 +597,7 @@
         android:layout_marginTop="4dp"
         android:layout_marginEnd="12dp"
         android:background="@drawable/ic_baseline_more_vert_24"
-        android:onClick="openAppMenu"
+        android:onClick="openSettings"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/ic_baseline_more_vert_24" />

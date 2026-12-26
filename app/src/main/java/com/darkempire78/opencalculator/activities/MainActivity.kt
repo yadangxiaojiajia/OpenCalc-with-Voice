@@ -1,30 +1,49 @@
 package com.darkempire78.opencalculator.activities
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.LayoutTransition
+import android.animation.ValueAnimator
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewConfiguration
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Button
+import android.widget.EditText
 import android.widget.HorizontalScrollView
+import android.widget.PopupWindow
+import android.widget.TableLayout
 import android.widget.TableRow
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -34,7 +53,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.darkempire78.opencalculator.MyPreferences
 import com.darkempire78.opencalculator.R
-import com.darkempire78.opencalculator.TextSizeAdjuster
 import com.darkempire78.opencalculator.Themes
 import com.darkempire78.opencalculator.calculator.Calculator
 import com.darkempire78.opencalculator.calculator.division_by_0
@@ -42,16 +60,19 @@ import com.darkempire78.opencalculator.calculator.domain_error
 import com.darkempire78.opencalculator.calculator.is_infinity
 import com.darkempire78.opencalculator.calculator.parser.Expression
 import com.darkempire78.opencalculator.calculator.parser.NumberFormatter
-import com.darkempire78.opencalculator.calculator.parser.NumberingSystem
-import com.darkempire78.opencalculator.calculator.parser.NumberingSystem.Companion.toNumberingSystem
+import com.darkempire78.opencalculator.calculator.parser.ResultAnnotation
 import com.darkempire78.opencalculator.calculator.require_real_number
 import com.darkempire78.opencalculator.calculator.syntax_error
 import com.darkempire78.opencalculator.databinding.ActivityMainBinding
-import com.darkempire78.opencalculator.dialogs.DonationDialog
 import com.darkempire78.opencalculator.history.History
 import com.darkempire78.opencalculator.history.HistoryAdapter
+import com.darkempire78.opencalculator.util.LocalVoiceSpeaker
+import com.darkempire78.opencalculator.util.NumberSpeaker
 import com.darkempire78.opencalculator.util.ScientificMode
 import com.darkempire78.opencalculator.util.ScientificModeTypes
+import com.darkempire78.opencalculator.widget.InlineResultEditText
+import com.darkempire78.opencalculator.widget.MaxHeightScrollView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sothree.slidinguppanel.PanelSlideListener
 import com.sothree.slidinguppanel.PanelState
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +83,7 @@ import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.abs
 
 
 var appLanguage: Locale = Locale.getDefault()
@@ -75,7 +97,6 @@ class MainActivity : AppCompatActivity() {
     private val groupingSeparatorSymbol =
         DecimalFormatSymbols.getInstance().groupingSeparator.toString()
 
-    private var numberingSystem = NumberingSystem.INTERNATIONAL
     private var scientificModeType = ScientificModeTypes.NOT_ACTIVE
 
     private var isInvButtonClicked = false
@@ -89,10 +110,42 @@ class MainActivity : AppCompatActivity() {
     private var calculationResult = BigDecimal.ZERO
 
     private lateinit var itemTouchHelper: ItemTouchHelper
+    private var fullscreenItemTouchHelper: ItemTouchHelper? = null
+    private var historyActionPopup: PopupWindow? = null
+    private var pureResultText: CharSequence = ""
+    private var historyExpansionAnimator: ValueAnimator? = null
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var historyAdapter: HistoryAdapter
     private lateinit var historyLayoutMgr: LinearLayoutManager
+
+    /** 本地语音播报（AudioTrack + assets PCM，离线）；首次播报时创建。 */
+    private var voiceSpeaker: LocalVoiceSpeaker? = null
+
+    /** 实时计算输入框：默认布局为内联结果控件 InlineResultEditText，横屏等布局回退普通 EditText。 */
+    private val inputField: android.widget.EditText
+        get() = binding.inlineInput ?: inputField!!
+
+    // ---- 计算区（键盘区）高度策略 ----
+    // 基准：科学模式开启（ACTIVE）时底部 5 行普通运算符按键的实际高度（动态测量，不写死 dp）。
+    // 关闭科学模式（NOT_ACTIVE / OFF）时，普通按键保持该基准高度，不随面板拉伸；
+    // 多出来的空间让给上方显示区（resultDisplay 区域向下延伸到键盘区顶部）。
+    private data class KeypadBaseline(
+        val contentWidth: Int,
+        val contentHeight: Int,
+        val paddingTop: Int,
+        val paddingBottom: Int,
+        val basicHeights: IntArray,
+        val basicTopMargins: IntArray,
+        val basicBottomMargins: IntArray,
+        val activeTotalHeight: Int,
+        val compactTotalHeight: Int
+    )
+
+    private val ACTIVE_GUIDE_PERCENT = 0.26f
+    private var keypadBaseline: KeypadBaseline? = null
+    private var keypadCompactApplied = false
+    private var keypadPreDrawListener: ViewTreeObserver.OnPreDrawListener? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,13 +161,15 @@ class MainActivity : AppCompatActivity() {
         themes.applyDayNightOverride()
         setTheme(themes.getTheme())
 
-        val fromPrefs = MyPreferences(this).numberingSystem
-        numberingSystem = fromPrefs.toNumberingSystem()
 
         currentTheme = themes.getTheme()
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         view = binding.root
+
+        // 实时计算区最多显示约 3 行，超出后内部滚动，避免挤压历史记录区
+        (binding.displayScrollView as? MaxHeightScrollView)?.maxHeight =
+            (128 * resources.displayMetrics.density).toInt()
 
         // Fix view for SDK 35
         fixView()
@@ -122,12 +177,12 @@ class MainActivity : AppCompatActivity() {
         setContentView(view)
 
         // Disable the keyboard on display EditText
-        binding.input.showSoftInputOnFocus = false
+        inputField.showSoftInputOnFocus = false
 
         // https://www.geeksforgeeks.org/how-to-detect-long-press-in-android/
         binding.backspaceButton.setOnLongClickListener {
-            binding.input.setText("")
-            binding.resultDisplay.text = ""
+            inputField.setText("")
+            applyResultText("")
             isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
             true
         }
@@ -152,68 +207,74 @@ class MainActivity : AppCompatActivity() {
             this,
             LinearLayoutManager.VERTICAL,
             false
-        )
+        ).apply {
+            stackFromEnd = true
+        }
         binding.historyRecylcleView.layoutManager = historyLayoutMgr
         historyAdapter = HistoryAdapter(
             mutableListOf(),
-            { value ->
-                updateDisplay(window.decorView, value)
+            { anchor, historyElement, touchX, touchY ->
+                showHistoryActionBubble(anchor, historyElement, touchX, touchY)
             },
-            this // Assuming this is an Activity or Fragment with a Context
+            { anchor, noteElement, touchX, touchY ->
+                showHistoryNoteActionBubble(anchor, noteElement, touchX, touchY)
+            },
+            { result ->
+                pushHistoryResultToCalculation(result)
+            },
+            this
         )
         historyAdapter.updateHistoryList()
         binding.historyRecylcleView.adapter = historyAdapter
 
-        // Scroll to the bottom of the recycle view
-        if (historyAdapter.itemCount > 0) {
-            binding.historyRecylcleView.scrollToPosition(historyAdapter.itemCount - 1)
+        binding.fullscreenHistoryRecyclerView?.let { recyclerView ->
+            recyclerView.layoutManager = LinearLayoutManager(
+                this,
+                LinearLayoutManager.VERTICAL,
+                false
+            ).apply {
+                stackFromEnd = true
+            }
+            recyclerView.adapter = historyAdapter
         }
+        binding.voiceFab?.setOnClickListener { toggleVoiceFromFab() }
+        updateVoiceFabState()
+        installHistoryPullGesture()
+        installFullscreenHistoryDismissGesture()
 
         setSwipeTouchHelperForRecyclerView()
+        scrollHistoryToBottom()
 
-        // Disable history if setting enabled
-        val historySize = MyPreferences(this).historySize!!.toInt()
-        if (historySize == 0) {
-            binding.historyRecylcleView.visibility = View.GONE
-            binding.slidingLayoutButton.visibility = View.GONE
-            binding.slidingLayout.isEnabled = false
-        } else {
-            binding.slidingLayoutButton.visibility = View.VISIBLE
-            binding.slidingLayout.isEnabled = true
-            checkEmptyHistoryForNoHistoryLabel()
-        }
+        // Disable history list if setting enabled (计算区面板保持可用)
+        checkEmptyHistoryForNoHistoryLabel()
 
 
-        // Set the sliding layout
-        binding.slidingLayout.addPanelSlideListener(object : PanelSlideListener {
-            override fun onPanelSlide(panel: View, slideOffset: Float) {
-                if (slideOffset == 0f) { // If the panel got collapsed
-                    binding.slidingLayout.scrollableView = binding.historyRecylcleView
+        // 历史记录区已常驻上方；仅横屏等旧布局仍使用 SlidingUpPanelLayout 面板
+        binding.slidingLayout?.let { slidingLayout ->
+            slidingLayout.addPanelSlideListener(object : PanelSlideListener {
+                override fun onPanelSlide(panel: View, slideOffset: Float) {
                 }
-            }
 
-            override fun onPanelStateChanged(
-                panel: View,
-                previousState: PanelState,
-                newState: PanelState
-            ) {
-                if (newState == PanelState.ANCHORED) { // To prevent the panel from getting stuck in the middle
-                    binding.slidingLayout.setPanelState(PanelState.EXPANDED)
+                override fun onPanelStateChanged(
+                    panel: View,
+                    previousState: PanelState,
+                    newState: PanelState
+                ) {
+                    if (newState == PanelState.ANCHORED) { // To prevent the panel from getting stuck in the middle
+                        slidingLayout.setPanelState(PanelState.EXPANDED)
+                    }
                 }
-            }
-        })
+            })
 
-        // Set the history sliding layout button (click to open or close the history panel)
-        binding.historySlidingLayoutButton.setOnClickListener {
-            if (binding.slidingLayout.getPanelState() == PanelState.EXPANDED) {
-                binding.slidingLayout.setPanelState(PanelState.COLLAPSED)
-            } else {
-                binding.slidingLayout.setPanelState(PanelState.EXPANDED)
+            binding.historySlidingLayoutButton?.setOnClickListener {
+                if (slidingLayout.getPanelState() == PanelState.EXPANDED) {
+                    slidingLayout.setPanelState(PanelState.COLLAPSED)
+                } else {
+                    slidingLayout.setPanelState(PanelState.EXPANDED)
+                }
             }
         }
 
-
-        val textSizeAdjuster = TextSizeAdjuster(this)
 
         // Prevent the phone from sleeping (if option enabled)
         if (MyPreferences(this).preventPhoneFromSleepingMode) {
@@ -229,37 +290,49 @@ class MainActivity : AppCompatActivity() {
         checkBackspacePosition()
 
         // Focus by default
-        binding.input.requestFocus()
+        inputField.requestFocus()
 
         // Makes the input take the whole width of the screen by default
         val screenWidthPX = resources.displayMetrics.widthPixels
-        binding.input.minWidth =
-            screenWidthPX - (binding.input.paddingRight + binding.input.paddingLeft) // remove the paddingHorizontal
+        inputField.minWidth =
+            screenWidthPX - (inputField.paddingRight + inputField.paddingLeft) // remove the paddingHorizontal
 
         // Do not clear after equal button if you move the cursor
-        binding.input.accessibilityDelegate = object : View.AccessibilityDelegate() {
+        inputField.accessibilityDelegate = object : View.AccessibilityDelegate() {
             override fun sendAccessibilityEvent(host: View, eventType: Int) {
                 super.sendAccessibilityEvent(host, eventType)
                 if (eventType == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) {
                     isEqualLastAction = false
                 }
-                if (!binding.input.isCursorVisible) {
-                    binding.input.isCursorVisible = true
+                if (!inputField.isCursorVisible) {
+                    inputField.isCursorVisible = true
                 }
             }
         }
 
-        // LongClick on result to copy it
-        binding.resultDisplay.setOnLongClickListener {
+        // 文本/结果换行导致高度变化时，实时计算区自动滚动到底部
+        inputField.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) {
+                scrollDisplayToBottom()
+            }
+        }
+
+        // 内联结果后缀颜色（默认次要文字色；长按后缀复制由 InlineResultEditText 处理）
+        (binding.inlineInput)?.resultColor =
+            ContextCompat.getColor(this, R.color.text_second_color)
+
+        // LongClick on result to copy it (横屏等仍使用独立 resultDisplay 的布局)
+        binding.resultDisplay?.setOnLongClickListener {
+            val resultText = currentResultText().toString()
             when {
-                binding.resultDisplay.text.toString() != "" -> {
+                resultText != "" -> {
                     if (MyPreferences(this).longClickToCopyValue) {
                         val clipboardManager =
                             getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                         clipboardManager.setPrimaryClip(
                             ClipData.newPlainText(
                                 R.string.copied_result.toString(),
-                                binding.resultDisplay.text
+                                resultText
                             )
                         )
                         // Only show a toast for Android 12 and lower.
@@ -276,7 +349,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Handle changes into input to update resultDisplay
-        binding.input.addTextChangedListener(object : TextWatcher {
+        inputField.addTextChangedListener(object : TextWatcher {
             private var beforeTextLength = 0
 
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
@@ -284,42 +357,32 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // 输入内容变化时先清除旧备注，避免异步计算期间短暂显示上一条结果的量级。
+                pureResultText = ""
+                val inline = binding.inlineInput
+                if (inline != null) {
+                    inline.resultText = ""
+                    inline.resultAnnotation = ""
+                } else {
+                    binding.resultDisplay?.text = ""
+                }
                 updateResultDisplay()
-                textSizeAdjuster.adjustTextSize(binding.input,
-                    TextSizeAdjuster.AdjustableTextType.Input
-                )
             }
 
             override fun afterTextChanged(s: Editable?) {
-                // Do nothing
-            }
-        })
-
-        binding.resultDisplay.addTextChangedListener(object: TextWatcher {
-            private var beforeTextLength = 0
-
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
-                beforeTextLength = s?.length ?: 0
-            }
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                textSizeAdjuster.adjustTextSize(binding.resultDisplay,
-                    TextSizeAdjuster.AdjustableTextType.Output
-                )
-            }
-
-            override fun afterTextChanged(s: Editable?) {
-                // Do nothing
+                scrollDisplayToBottom()
             }
         })
 
         // Close the history panel if the user use the back button else close the app
         // https://developer.android.com/guide/navigation/navigation-custom-back#kotlin
         this.onBackPressedDispatcher.addCallback(this) {
-            if (binding.slidingLayout.getPanelState() == PanelState.EXPANDED) {
-                binding.slidingLayout.setPanelState(PanelState.COLLAPSED)
-            } else {
-                finish()
+            val slidingLayout = binding.slidingLayout
+            when {
+                isHistoryExpansionVisible() -> collapseHistoryExpansion()
+                slidingLayout != null && slidingLayout.getPanelState() == PanelState.EXPANDED ->
+                    slidingLayout.setPanelState(PanelState.COLLAPSED)
+                else -> finish()
             }
         }
 
@@ -371,7 +434,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setSwipeTouchHelperForRecyclerView() {
-        val callBack = object :
+        itemTouchHelper = ItemTouchHelper(createHistorySwipeCallback())
+        itemTouchHelper.attachToRecyclerView(binding.historyRecylcleView)
+
+        binding.fullscreenHistoryRecyclerView?.let { recyclerView ->
+            fullscreenItemTouchHelper = ItemTouchHelper(createHistorySwipeCallback()).also {
+                it.attachToRecyclerView(recyclerView)
+            }
+        }
+    }
+
+    private fun createHistorySwipeCallback(): ItemTouchHelper.SimpleCallback =
+        object :
             ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
             override fun onMove(
                 recyclerView: RecyclerView,
@@ -386,14 +460,650 @@ class MainActivity : AppCompatActivity() {
 
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                 val position = viewHolder.bindingAdapterPosition
+                if (position == RecyclerView.NO_POSITION) return
                 historyAdapter.removeHistoryElement(position)
                 checkEmptyHistoryForNoHistoryLabel()
                 deleteElementFromHistory(position)
             }
         }
 
-        itemTouchHelper = ItemTouchHelper(callBack)
-        itemTouchHelper.attachToRecyclerView(binding.historyRecylcleView)
+    private fun dismissHistoryActionPopup() {
+        historyActionPopup?.dismiss()
+        historyActionPopup = null
+    }
+
+    private fun handleHistoryAction(actionId: Int, historyElement: History, anchor: View) {
+        when (actionId) {
+            R.id.history_action_insert_note -> {
+                dismissHistoryActionPopup()
+                showHistoryNoteDialog(historyElement)
+            }
+            R.id.history_action_segment_sum -> {
+                dismissHistoryActionPopup()
+                val sum = computeSegmentSum(historyElement)
+                showHistorySumResultBubble(
+                    anchor,
+                    getString(R.string.history_sum_segment_title),
+                    formatHistorySum(sum)
+                )
+            }
+            R.id.history_action_all_sum -> {
+                dismissHistoryActionPopup()
+                val sum = computeAllHistorySum()
+                showHistorySumResultBubble(
+                    anchor,
+                    getString(R.string.history_sum_all_title),
+                    formatHistorySum(sum)
+                )
+            }
+            R.id.history_action_copy_row -> {
+                copyHistoryRow(historyElement)
+                dismissHistoryActionPopup()
+            }
+            R.id.history_action_copy_all -> {
+                copyAllHistory()
+                dismissHistoryActionPopup()
+            }
+            R.id.history_action_delete_row -> {
+                dismissHistoryActionPopup()
+                deleteHistoryRowById(historyElement.id)
+            }
+            R.id.history_action_clear_all -> {
+                dismissHistoryActionPopup()
+                clearAllHistoryFromBubble()
+            }
+            else -> dismissHistoryActionPopup()
+        }
+    }
+
+    private fun showHistoryNoteDialog(historyElement: History, editMode: Boolean = false) {
+        val dialogView = layoutInflater.inflate(R.layout.history_note_dialog, null)
+        val input = dialogView.findViewById<EditText>(R.id.history_note_input)
+        if (editMode) {
+            input.setText(historyElement.note.orEmpty())
+            input.setSelection(input.text.length)
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(
+                if (editMode) R.string.history_note_edit_dialog_title
+                else R.string.history_note_dialog_title
+            )
+            .setView(dialogView)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val note = input.text?.toString()?.trim().orEmpty()
+                if (note.isEmpty()) {
+                    input.error = getString(R.string.history_note_empty_error)
+                } else {
+                    if (editMode) {
+                        updateHistoryNote(historyElement.id, note)
+                    } else {
+                        insertHistoryNoteAbove(historyElement, note)
+                    }
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showHistoryNoteActionBubble(anchor: View, noteElement: History, touchX: Float, touchY: Float) {
+        dismissHistoryActionPopup()
+        val content = layoutInflater.inflate(R.layout.history_note_action_popup, null)
+        val density = resources.displayMetrics.density
+        val popup = PopupWindow(
+            content,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            true
+        ).apply {
+            isOutsideTouchable = true
+            elevation = 12f * density
+            animationStyle = 0
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setOnDismissListener {
+                if (historyActionPopup === this) historyActionPopup = null
+            }
+        }
+
+        content.findViewById<View>(R.id.history_note_action_edit).setOnClickListener {
+            popup.dismiss()
+            showHistoryNoteDialog(noteElement, editMode = true)
+        }
+        content.findViewById<View>(R.id.history_note_action_delete).setOnClickListener {
+            popup.dismiss()
+            deleteHistoryRowById(noteElement.id)
+        }
+
+        val maxWidth = (resources.displayMetrics.widthPixels - 16f * density).toInt()
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        historyActionPopup = popup
+        showClickOriginPopup(content, popup, anchor, touchX, touchY, density)
+    }
+
+    private fun updateHistoryNote(noteId: String, note: String) {
+        val current = historyAdapter.snapshot().toMutableList()
+        val index = current.indexOfFirst { it.id == noteId }
+        if (index < 0) return
+        current[index] = current[index].copy(note = note)
+        MyPreferences(this).saveHistory(current)
+        historyAdapter.reloadHistory()
+    }
+
+    private fun insertHistoryNoteAbove(historyElement: History, note: String) {
+        val current = historyAdapter.snapshot().toMutableList()
+        val index = current.indexOfFirst { it.id == historyElement.id }
+        if (index < 0) return
+        current.add(
+            index,
+            History(
+                calculation = "",
+                result = "",
+                time = System.currentTimeMillis().toString(),
+                id = UUID.randomUUID().toString(),
+                type = History.TYPE_NOTE,
+                note = note
+            )
+        )
+        MyPreferences(this).saveHistory(current)
+        historyAdapter.reloadHistory()
+        checkEmptyHistoryForNoHistoryLabel()
+        binding.historyRecylcleView.scrollToPosition(index)
+        binding.fullscreenHistoryRecyclerView?.scrollToPosition(index)
+    }
+
+    private fun copyToClipboard(label: String, value: String) {
+        val clipboardManager = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        clipboardManager.setPrimaryClip(ClipData.newPlainText(label, value))
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
+            Toast.makeText(this, R.string.value_copied, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun copyHistoryRow(historyElement: History) {
+        val text = "${historyElement.calculation} = ${historyElement.result}"
+        copyToClipboard(getString(R.string.copied_history_row), text)
+    }
+
+    private fun copyAllHistory() {
+        val lines = historyAdapter.snapshot().mapNotNull { item ->
+            if (item.isNote) {
+                item.note?.takeIf { it.isNotBlank() }
+            } else {
+                "${item.calculation} = ${item.result}"
+            }
+        }
+        copyToClipboard(getString(R.string.copied_history_all), lines.joinToString("\n"))
+    }
+
+    private fun deleteHistoryRowById(historyId: String) {
+        val current = historyAdapter.snapshot().toMutableList()
+        val index = current.indexOfFirst { it.id == historyId }
+        if (index < 0) return
+        current.removeAt(index)
+        MyPreferences(this).saveHistory(current)
+        historyAdapter.reloadHistory()
+        checkEmptyHistoryForNoHistoryLabel()
+    }
+
+    private fun parseHistoryResult(result: String): BigDecimal? {
+        val normalized = result
+            .replace(groupingSeparatorSymbol, "")
+            .replace(decimalSeparatorSymbol, ".")
+            .replace('−', '-')
+            .trim()
+        return normalized.toBigDecimalOrNull()
+    }
+
+    private fun computeSegmentSum(historyElement: History): BigDecimal {
+        val items = historyAdapter.snapshot()
+        val selectedIndex = items.indexOfFirst { it.id == historyElement.id }
+        if (selectedIndex < 0) return BigDecimal.ZERO
+
+        var precedingNoteIndex = -1
+        for (index in selectedIndex downTo 0) {
+            if (items[index].isNote) {
+                precedingNoteIndex = index
+                break
+            }
+        }
+        val segmentStart = if (precedingNoteIndex >= 0) precedingNoteIndex + 1 else 0
+        var segmentEnd = items.size
+        for (index in segmentStart until items.size) {
+            if (items[index].isNote) {
+                segmentEnd = index
+                break
+            }
+        }
+
+        return items.subList(segmentStart, segmentEnd)
+            .asSequence()
+            .filterNot { it.isNote }
+            .mapNotNull { parseHistoryResult(it.result) }
+            .fold(BigDecimal.ZERO, BigDecimal::add)
+    }
+
+    private fun computeAllHistorySum(): BigDecimal =
+        historyAdapter.snapshot()
+            .asSequence()
+            .filterNot { it.isNote }
+            .mapNotNull { parseHistoryResult(it.result) }
+            .fold(BigDecimal.ZERO, BigDecimal::add)
+
+    private fun formatHistorySum(value: BigDecimal): String {
+        val normalized = if (value.compareTo(BigDecimal.ZERO) == 0) {
+            BigDecimal.ZERO
+        } else {
+            value.stripTrailingZeros()
+        }
+        val plain = normalized.toPlainString().replace(".", decimalSeparatorSymbol)
+        val formatted = formatNumberForDisplay(plain)
+        val annotation = ResultAnnotation.annotationFor(value).orEmpty()
+        return if (annotation.isEmpty()) formatted else "$formatted $annotation"
+    }
+
+    private fun showHistorySumResultBubble(anchor: View, title: String, result: String) {
+        dismissHistoryActionPopup()
+        val content = layoutInflater.inflate(R.layout.history_sum_result_popup, null)
+        content.findViewById<TextView>(R.id.history_sum_result_title).text = title
+        content.findViewById<TextView>(R.id.history_sum_result_value).text = result
+
+        val density = resources.displayMetrics.density
+        val popup = PopupWindow(
+            content,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            true
+        ).apply {
+            isOutsideTouchable = true
+            elevation = 12f * density
+            animationStyle = 0
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setOnDismissListener {
+                if (historyActionPopup === this) historyActionPopup = null
+            }
+        }
+        content.findViewById<View>(R.id.history_sum_result_close).setOnClickListener {
+            popup.dismiss()
+        }
+
+        val maxWidth = (resources.displayMetrics.widthPixels - 16f * density).toInt()
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        val popupHeight = content.measuredHeight
+        val anchorLocation = IntArray(2)
+        anchor.getLocationOnScreen(anchorLocation)
+        val spaceBelow = resources.displayMetrics.heightPixels -
+            (anchorLocation[1] + anchor.height)
+        val showAbove = spaceBelow < popupHeight + 16f * density
+        val yOffset = if (showAbove) {
+            -(popupHeight + 8f * density).toInt()
+        } else {
+            (8f * density).toInt()
+        }
+
+        historyActionPopup = popup
+        popup.showAsDropDown(anchor, -(8f * density).toInt(), yOffset, Gravity.END)
+    }
+
+
+    private fun clearAllHistoryFromBubble() {
+        MyPreferences(this).saveHistory(mutableListOf())
+        historyAdapter.clearHistory()
+        checkEmptyHistoryForNoHistoryLabel()
+        if (isHistoryExpansionVisible()) collapseHistoryExpansion()
+    }
+
+    private fun showHistoryActionBubble(anchor: View, historyElement: History, touchX: Float, touchY: Float) {
+        dismissHistoryActionPopup()
+        val content = layoutInflater.inflate(R.layout.history_action_popup, null)
+        val density = resources.displayMetrics.density
+        val popup = PopupWindow(
+            content,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            true
+        ).apply {
+            isOutsideTouchable = true
+            elevation = 12f * density
+            animationStyle = 0
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setOnDismissListener {
+                if (historyActionPopup === this) historyActionPopup = null
+            }
+        }
+
+        val actionIds = listOf(
+            R.id.history_action_insert_note,
+            R.id.history_action_segment_sum,
+            R.id.history_action_all_sum,
+            R.id.history_action_copy_row,
+            R.id.history_action_copy_all,
+            R.id.history_action_delete_row,
+            R.id.history_action_clear_all
+        )
+        actionIds.forEach { actionId ->
+            content.findViewById<View>(actionId)?.setOnClickListener {
+                handleHistoryAction(actionId, historyElement, anchor)
+            }
+        }
+
+        val maxWidth = (resources.displayMetrics.widthPixels - 16f * density).toInt()
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        historyActionPopup = popup
+        showClickOriginPopup(content, popup, anchor, touchX, touchY, density)
+    }
+
+    private fun showClickOriginPopup(
+        content: View,
+        popup: PopupWindow,
+        anchor: View,
+        touchX: Float,
+        touchY: Float,
+        density: Float
+    ) {
+        val screenWidth = resources.displayMetrics.widthPixels
+        val screenHeight = resources.displayMetrics.heightPixels
+        val popupWidth = content.measuredWidth
+        val popupHeight = content.measuredHeight
+        val anchorLocation = IntArray(2)
+        anchor.getLocationOnScreen(anchorLocation)
+        val hasTouchPoint = touchX > 0f || touchY > 0f
+        val resolvedTouchX = if (hasTouchPoint) touchX else anchorLocation[0] + anchor.width / 2f
+        val resolvedTouchY = if (hasTouchPoint) touchY else anchorLocation[1] + anchor.height / 2f
+        val margin = 8f * density
+        val maxLeft = (screenWidth - popupWidth - margin).coerceAtLeast(margin)
+        val desiredLeft = (resolvedTouchX - popupWidth / 2f).coerceIn(margin, maxLeft)
+        val xOffset = (desiredLeft - anchorLocation[0]).toInt()
+        val spaceBelow = screenHeight - (anchorLocation[1] + anchor.height)
+        val showAbove = spaceBelow < popupHeight + 16f * density
+        val yOffset = if (showAbove) {
+            -(popupHeight + margin).toInt()
+        } else {
+            margin.toInt()
+        }
+
+        content.alpha = 0f
+        content.scaleX = 0.18f
+        content.scaleY = 0.18f
+        popup.showAsDropDown(anchor, xOffset, yOffset, Gravity.NO_GRAVITY)
+        content.post {
+            val contentLocation = IntArray(2)
+            content.getLocationOnScreen(contentLocation)
+            content.pivotX = (resolvedTouchX - contentLocation[0])
+                .coerceIn(0f, content.width.toFloat())
+            content.pivotY = (resolvedTouchY - contentLocation[1])
+                .coerceIn(0f, content.height.toFloat())
+            content.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(180L)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        }
+    }
+
+    private fun historyCollapsedHeight(): Int =
+        binding.historyRecylcleView.height.coerceAtLeast(1)
+
+    private fun historyExpandedHeight(): Int =
+        binding.mainConstraintLayout.height.takeIf { it > 0 }
+            ?: resources.displayMetrics.heightPixels
+
+    private fun setHistoryExpansionHeight(height: Int) {
+        val overlay = binding.fullscreenHistoryOverlay ?: return
+        val clampedHeight = height.coerceIn(0, historyExpandedHeight())
+        val params = overlay.layoutParams
+        if (params.height != clampedHeight) {
+            params.height = clampedHeight
+            overlay.layoutParams = params
+        }
+        if (clampedHeight > 0) {
+            if (overlay.visibility != View.VISIBLE) overlay.visibility = View.VISIBLE
+            binding.fullscreenHistoryRecyclerView?.visibility = View.VISIBLE
+            binding.fullscreenNoHistoryText?.visibility = View.GONE
+        } else {
+            overlay.visibility = View.GONE
+        }
+    }
+
+    private fun beginHistoryExpansion(initialHeight: Int) {
+        dismissHistoryActionPopup()
+        val overlay = binding.fullscreenHistoryOverlay ?: return
+        binding.fullscreenHistoryRecyclerView?.visibility = View.VISIBLE
+        binding.fullscreenNoHistoryText?.visibility = View.GONE
+        overlay.visibility = View.VISIBLE
+        setHistoryExpansionHeight(initialHeight)
+        scrollHistoryToBottom()
+    }
+
+    private fun animateHistoryExpansion(targetHeight: Int) {
+        val overlay = binding.fullscreenHistoryOverlay ?: return
+        val previousAnimator = historyExpansionAnimator
+        historyExpansionAnimator = null
+        previousAnimator?.cancel()
+        val startHeight = overlay.height
+        if (startHeight == targetHeight) {
+            setHistoryExpansionHeight(targetHeight)
+            if (targetHeight > 0) scrollHistoryToBottom()
+            return
+        }
+        val totalHeight = historyExpandedHeight().coerceAtLeast(1)
+        val duration = (280f * abs(targetHeight - startHeight) / totalHeight)
+            .toInt()
+            .coerceIn(120, 280)
+        val animator = ValueAnimator.ofInt(startHeight, targetHeight).apply {
+            this.duration = duration.toLong()
+            interpolator = if (targetHeight > startHeight) {
+                DecelerateInterpolator()
+            } else {
+                AccelerateInterpolator()
+            }
+            addUpdateListener { animation ->
+                setHistoryExpansionHeight(animation.animatedValue as Int)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (historyExpansionAnimator !== animation) return
+                    historyExpansionAnimator = null
+                    setHistoryExpansionHeight(targetHeight)
+                    if (targetHeight > 0) scrollHistoryToBottom()
+                }
+            })
+        }
+        historyExpansionAnimator = animator
+        animator.start()
+    }
+
+    private fun settleHistoryExpansion(currentHeight: Int, velocityY: Float, expandingGesture: Boolean) {
+        val expandedHeight = historyExpandedHeight()
+        val baseHeight = historyCollapsedHeight()
+        val range = (expandedHeight - baseHeight).coerceAtLeast(1)
+        val targetHeight = if (expandingGesture) {
+            val shouldExpand = currentHeight >= baseHeight + range * 0.28f || velocityY > 700f
+            if (shouldExpand) expandedHeight else 0
+        } else {
+            val shouldCollapse = currentHeight <= expandedHeight - range * 0.28f || velocityY < -700f
+            if (shouldCollapse) 0 else expandedHeight
+        }
+        animateHistoryExpansion(targetHeight)
+    }
+
+    private fun collapseHistoryExpansion() {
+        dismissHistoryActionPopup()
+        if (!isHistoryExpansionVisible()) return
+        animateHistoryExpansion(0)
+    }
+
+    private fun isHistoryExpansionVisible(): Boolean {
+        val overlay = binding.fullscreenHistoryOverlay ?: return false
+        return overlay.visibility == View.VISIBLE && overlay.height > 0
+    }
+
+    private fun installHistoryPullGesture() {
+        val recyclerView = binding.historyRecylcleView
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        var startY = 0f
+        var startHeight = 0
+        var tracking = false
+        var dragging = false
+        var previousY = 0f
+        var previousTime = 0L
+        var velocityY = 0f
+
+        recyclerView.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
+            override fun onInterceptTouchEvent(rv: RecyclerView, event: MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        startY = event.rawY
+                        previousY = event.rawY
+                        previousTime = event.eventTime
+                        velocityY = 0f
+                        tracking = historyAdapter.itemCount > 0 && !rv.canScrollVertically(-1)
+                        dragging = false
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (tracking) {
+                            val deltaY = event.rawY - startY
+                            if (deltaY > touchSlop) {
+                                dragging = true
+                                startHeight = historyCollapsedHeight()
+                                beginHistoryExpansion((startHeight + deltaY).toInt())
+                                return true
+                            } else if (deltaY < -touchSlop) {
+                                tracking = false
+                            }
+                        }
+                    }
+                    MotionEvent.ACTION_UP,
+                    MotionEvent.ACTION_CANCEL -> {
+                        tracking = false
+                        dragging = false
+                    }
+                }
+                return false
+            }
+
+            override fun onTouchEvent(rv: RecyclerView, event: MotionEvent) {
+                if (!dragging) return
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_MOVE -> {
+                        val dt = event.eventTime - previousTime
+                        if (dt > 0) {
+                            velocityY = (event.rawY - previousY) / dt * 1000f
+                        }
+                        previousY = event.rawY
+                        previousTime = event.eventTime
+                        setHistoryExpansionHeight((startHeight + event.rawY - startY).toInt())
+                    }
+                    MotionEvent.ACTION_UP,
+                    MotionEvent.ACTION_CANCEL -> {
+                        dragging = false
+                        tracking = false
+                        settleHistoryExpansion(
+                            binding.fullscreenHistoryOverlay?.height ?: 0,
+                            velocityY,
+                            expandingGesture = true
+                        )
+                    }
+                }
+            }
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
+        })
+    }
+
+    private fun installFullscreenHistoryDismissGesture() {
+        val recyclerView = binding.fullscreenHistoryRecyclerView ?: return
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        var startY = 0f
+        var startHeight = 0
+        var tracking = false
+        var dragging = false
+        var previousY = 0f
+        var previousTime = 0L
+        var velocityY = 0f
+
+        recyclerView.addOnItemTouchListener(object : RecyclerView.OnItemTouchListener {
+            override fun onInterceptTouchEvent(rv: RecyclerView, event: MotionEvent): Boolean {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        startY = event.rawY
+                        previousY = event.rawY
+                        previousTime = event.eventTime
+                        velocityY = 0f
+                        val overlay = binding.fullscreenHistoryOverlay
+                        tracking = overlay?.visibility == View.VISIBLE &&
+                            !rv.canScrollVertically(1)
+                        dragging = false
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (tracking) {
+                            val deltaY = event.rawY - startY
+                            if (deltaY < -touchSlop) {
+                                dragging = true
+                                startHeight = binding.fullscreenHistoryOverlay?.height ?: 0
+                                return true
+                            } else if (deltaY > touchSlop) {
+                                tracking = false
+                            }
+                        }
+                    }
+                    MotionEvent.ACTION_UP,
+                    MotionEvent.ACTION_CANCEL -> {
+                        tracking = false
+                        dragging = false
+                    }
+                }
+                return false
+            }
+
+            override fun onTouchEvent(rv: RecyclerView, event: MotionEvent) {
+                if (!dragging) return
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_MOVE -> {
+                        val dt = event.eventTime - previousTime
+                        if (dt > 0) {
+                            velocityY = (event.rawY - previousY) / dt * 1000f
+                        }
+                        previousY = event.rawY
+                        previousTime = event.eventTime
+                        setHistoryExpansionHeight((startHeight + event.rawY - startY).toInt())
+                    }
+                    MotionEvent.ACTION_UP,
+                    MotionEvent.ACTION_CANCEL -> {
+                        dragging = false
+                        tracking = false
+                        settleHistoryExpansion(
+                            binding.fullscreenHistoryOverlay?.height ?: 0,
+                            velocityY,
+                            expandingGesture = false
+                        )
+                    }
+                }
+            }
+
+            override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
+        })
+    }
+
+    private fun scrollHistoryToBottom() {
+        val lastPosition = historyAdapter.itemCount - 1
+        if (lastPosition < 0) return
+        binding.historyRecylcleView.scrollToPosition(lastPosition)
+        binding.fullscreenHistoryRecyclerView?.scrollToPosition(lastPosition)
     }
 
     private fun deleteElementFromHistory(position: Int) {
@@ -404,34 +1114,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    fun openAppMenu(view: View) {
-        val popup = PopupMenu(this, view)
-        val inflater = popup.menuInflater
-        inflater.inflate(R.menu.app_menu, popup.menu)
-        popup.show()
+    fun openSettings(view: View) {
+        val location = IntArray(2)
+        view.getLocationOnScreen(location)
+        val intent = Intent(this, SettingsActivity::class.java).apply {
+            putExtra(
+                SettingsActivity.EXTRA_REVEAL_CENTER_X,
+                location[0] + view.width / 2
+            )
+            putExtra(
+                SettingsActivity.EXTRA_REVEAL_CENTER_Y,
+                location[1] + view.height / 2
+            )
+        }
+        startActivity(intent)
+        overridePendingTransition(0, 0)
     }
 
-    fun openAbout(menuItem: MenuItem) {
-        val intent = Intent(this, AboutActivity::class.java)
-        startActivity(intent, null)
-    }
-
-    fun openSettings(menuItem: MenuItem) {
-        val intent = Intent(this, SettingsActivity::class.java)
-        startActivity(intent, null)
-    }
-
-    fun openDonation(menuItem: MenuItem) {
-        DonationDialog(this, layoutInflater).openDonationDialog()
-    }
-
-    fun clearHistory(menuItem: MenuItem) {
-        // Clear preferences
-        MyPreferences(this@MainActivity).saveHistory(mutableListOf())
-        // Clear drawer
-        historyAdapter.clearHistory()
-        checkEmptyHistoryForNoHistoryLabel()
-    }
 
     private fun keyVibration(view: View) {
         if (MyPreferences(this).vibrationMode) {
@@ -441,38 +1140,124 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateVoiceFabState() {
+        binding.voiceFab?.alpha = if (MyPreferences(this).voiceEnabled) 1f else 0.55f
+    }
+
+    private fun toggleVoiceFromFab() {
+        val preferences = MyPreferences(this)
+        preferences.voiceEnabled = !preferences.voiceEnabled
+        if (!preferences.voiceEnabled) {
+            stopVoice()
+        }
+        updateVoiceFabState()
+    }
+    private fun getVoiceSpeaker(): LocalVoiceSpeaker =
+        voiceSpeaker ?: LocalVoiceSpeaker(this).also { voiceSpeaker = it }
+
+    /** 播报片段序列（按键、结果、错误、清空共用）；语音总开关关闭时静默忽略。 */
+    private fun speak(tokens: List<Int>) {
+        if (tokens.isEmpty()) return
+        val prefs = MyPreferences(this)
+        if (!prefs.voiceEnabled) return
+        getVoiceSpeaker().speak(tokens, prefs.voiceSpeechRatePreset)
+    }
+
+    /** 按键报数：按下数字键/小数点时读出该字符；需同时开启语音与按键报数。 */
+    private fun speakKey(key: String) {
+        val prefs = MyPreferences(this)
+        if (!prefs.voiceEnabled || !prefs.voiceKeyPress) return
+        val tokens = NumberSpeaker.tokensForDigitKey(key)
+        if (tokens.isNotEmpty()) getVoiceSpeaker().speak(tokens, prefs.voiceSpeechRatePreset)
+    }
+
+    private fun stopVoice() {
+        voiceSpeaker?.stop()
+    }
+
+    /** 运算符按键播报：加/减/乘/除以/次方/平方/百分号/阶乘/根号；仅受语音总开关控制。 */
+    private fun speakOperator(key: String) {
+        val prefs = MyPreferences(this)
+        if (!prefs.voiceEnabled) return
+        val tokens = NumberSpeaker.tokensForOperatorKey(key)
+        if (tokens.isNotEmpty()) getVoiceSpeaker().speak(tokens, prefs.voiceSpeechRatePreset)
+    }
+
+    /** 结果播报：等于 + 计算结果（含小数/负数/科学计数法）。 */
+    private fun speakResult() {
+        val tokens = ArrayList<Int>()
+        tokens.addAll(NumberSpeaker.PHRASE_EQUALS)
+        tokens.addAll(NumberSpeaker.tokensForNumber(calculationResult.toString()))
+        speak(tokens)
+    }
+
     private fun setErrorColor(errorStatus: Boolean) {
         // Only run if the color needs to be updated
         runOnUiThread {
             if (errorStatus != errorStatusOld) {
+                val inline = binding.inlineInput
                 // Set error color
                 if (errorStatus) {
-                    binding.input.setTextColor(
+                    inputField.setTextColor(
                         ContextCompat.getColor(
                             this,
                             R.color.calculation_error_color
                         )
                     )
-                    binding.resultDisplay.setTextColor(
+                    binding.resultDisplay?.setTextColor(
                         ContextCompat.getColor(
                             this,
                             R.color.calculation_error_color
                         )
                     )
+                    inline?.resultColor = ContextCompat.getColor(this, R.color.calculation_error_color)
                 }
                 // Clear error color
                 else {
-                    binding.input.setTextColor(ContextCompat.getColor(this, R.color.text_color))
-                    binding.resultDisplay.setTextColor(
+                    inputField.setTextColor(ContextCompat.getColor(this, R.color.text_color))
+                    binding.resultDisplay?.setTextColor(
                         ContextCompat.getColor(
                             this,
                             R.color.text_second_color
                         )
                     )
+                    inline?.resultColor = ContextCompat.getColor(this, R.color.text_second_color)
                 }
                 errorStatusOld = errorStatus
             }
         }
+    }
+
+    /** 设置实时结果显示；备注只参与显示，纯结果保存在 resultText 中供复制与历史使用。 */
+    private fun applyResultText(
+        text: CharSequence,
+        showEquals: Boolean = true,
+        annotation: String = ""
+    ) {
+        pureResultText = text
+        val inline = binding.inlineInput
+        if (inline != null) {
+            inline.showEqualsSign = showEquals
+            inline.resultAnnotation = annotation
+            inline.resultText = text
+        } else {
+            binding.resultDisplay?.text = when {
+                text.isEmpty() -> annotation
+                annotation.isEmpty() -> text
+                else -> "$text $annotation"
+            }
+        }
+        scrollDisplayToBottom()
+    }
+
+    private fun currentResultText(): CharSequence {
+        val inline = binding.inlineInput
+        return inline?.resultText ?: pureResultText
+    }
+
+    /** 多行显示时保持滚动到底部（最新输入/结果可见）。 */
+    private fun scrollDisplayToBottom() {
+        binding.displayScrollView?.post { binding.displayScrollView?.fullScroll(View.FOCUS_DOWN) }
     }
 
     private fun updateDisplay(view: View, value: String) {
@@ -482,16 +1267,16 @@ class MainActivity : AppCompatActivity() {
         // Reset input with current number if following "equal"
         if (isEqualLastAction) {
             if (isValueInt || value == decimalSeparatorSymbol) {
-                binding.input.setText("")
+                inputField.setText("")
             } else {
-                binding.input.setSelection(binding.input.text.length)
-                binding.inputHorizontalScrollView.fullScroll(HorizontalScrollView.FOCUS_RIGHT)
+                inputField.setSelection(inputField.text.length)
+                scrollDisplayToBottom()
             }
             isEqualLastAction = false
         }
 
-        if (!binding.input.isCursorVisible) {
-            binding.input.isCursorVisible = true
+        if (!inputField.isCursorVisible) {
+            inputField.isCursorVisible = true
         }
 
         lifecycleScope.launch(Dispatchers.Default) {
@@ -500,36 +1285,76 @@ class MainActivity : AppCompatActivity() {
                 keyVibration(view)
             }
 
-            val formerValue = binding.input.text.toString()
-            val cursorPosition = binding.input.selectionStart
+            val formerValue = inputField.text.toString()
+            val cursorPosition = inputField.selectionStart
             val leftValue = formerValue.subSequence(0, cursorPosition).toString()
             val leftValueFormatted =
-                NumberFormatter.format(leftValue, decimalSeparatorSymbol, groupingSeparatorSymbol, numberingSystem)
+                formatNumberForDisplay(leftValue)
             val rightValue = formerValue.subSequence(cursorPosition, formerValue.length).toString()
 
             val newValue = leftValue + value + rightValue
 
             val newValueFormatted =
-                NumberFormatter.format(newValue, decimalSeparatorSymbol, groupingSeparatorSymbol, numberingSystem)
+                formatNumberForDisplay(newValue)
 
             withContext(Dispatchers.Main) {
                 // Update Display
-                binding.input.setText(newValueFormatted)
+                inputField.setText(newValueFormatted)
 
                 // Set cursor position
                 if (isValueInt) {
                     val cursorOffset = newValueFormatted.length - newValue.length
-                    binding.input.setSelection(cursorPosition + value.length + cursorOffset)
+                    inputField.setSelection(cursorPosition + value.length + cursorOffset)
                 } else {
                     val desiredCursorPosition = leftValueFormatted.length + value.length
                     // Limit the cursor position to the length of the input
-                    val safeCursorPosition = desiredCursorPosition.coerceAtMost(binding.input.text.length)
-                    binding.input.setSelection(safeCursorPosition)
+                    val safeCursorPosition = desiredCursorPosition.coerceAtMost(inputField.text.length)
+                    inputField.setSelection(safeCursorPosition)
                 }
             }
         }
     }
 
+    private fun formatNumberForDisplay(text: String): String = NumberFormatter.format(
+        text,
+        decimalSeparatorSymbol,
+        groupingSeparatorSymbol,
+        MyPreferences(this).digitGroupingEnabled
+    )
+
+    private fun normalizeStoredResultForDisplay(result: String): String =
+        formatNumberForDisplay(result.replace(groupingSeparatorSymbol, ""))
+
+    private fun pushHistoryResultToCalculation(result: String) {
+        val value = normalizeStoredResultForDisplay(result)
+        val currentText = inputField.text?.toString().orEmpty()
+        val selectionStart = inputField.selectionStart
+            .takeIf { it >= 0 }
+            ?.coerceIn(0, currentText.length)
+            ?: currentText.length
+        val selectionEnd = inputField.selectionEnd
+            .takeIf { it >= selectionStart }
+            ?.coerceIn(selectionStart, currentText.length)
+            ?: selectionStart
+        val rawNewText = currentText.substring(0, selectionStart) +
+            value +
+            currentText.substring(selectionEnd)
+        val formattedText = formatNumberForDisplay(rawNewText)
+        val formattedPrefix = formatNumberForDisplay(
+            rawNewText.substring(0, selectionStart + value.length)
+        )
+        inputField.setText(formattedText)
+        inputField.setSelection(formattedPrefix.length.coerceIn(0, formattedText.length))
+        isEqualLastAction = false
+        isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
+    }
+    private fun trimTrailingOperators(expression: String): String {
+        var end = expression.length
+        while (end > 0 && expression[end - 1] in "+-−×÷*/^#") {
+            end--
+        }
+        return expression.substring(0, end)
+    }
     private fun roundResult(result: BigDecimal): BigDecimal {
         val numberPrecision = MyPreferences(this).numberPrecision!!.toInt()
         var newResult = result.setScale(numberPrecision, RoundingMode.HALF_EVEN)
@@ -569,9 +1394,10 @@ class MainActivity : AppCompatActivity() {
                 binding.degreeTextView.text = getString(R.string.radian)
             }
         } else {
+            // 收起为普通运算模式：连同 row1（开根号/π/平方/阶乘/展开按钮）一起隐藏
+            binding.scientistModeRow1?.visibility = View.GONE
             binding.scientistModeRow2.visibility = View.GONE
             binding.scientistModeRow3.visibility = View.GONE
-            binding.scientistModeSwitchButton?.setImageResource(R.drawable.ic_baseline_keyboard_arrow_down_24)
             binding.degreeTextView.visibility = View.GONE
         }
     }
@@ -598,7 +1424,7 @@ class MainActivity : AppCompatActivity() {
             // Reset text color
             setErrorColor(false)
 
-            val calculation = binding.input.text.toString()
+            val calculation = inputField.text.toString()
 
             if (calculation != "") {
                 division_by_0 = false
@@ -608,7 +1434,7 @@ class MainActivity : AppCompatActivity() {
                 require_real_number = false
 
                 val calculationTmp = Expression().getCleanExpression(
-                    binding.input.text.toString(),
+                    inputField.text.toString(),
                     decimalSeparatorSymbol,
                     groupingSeparatorSymbol
                 )
@@ -623,11 +1449,8 @@ class MainActivity : AppCompatActivity() {
 
                     // Round
                     calculationResult = roundResult(calculationResult)
-                    var formattedResult = NumberFormatter.format(
-                        calculationResult.toString().replace(".", decimalSeparatorSymbol),
-                        decimalSeparatorSymbol,
-                        groupingSeparatorSymbol,
-                        numberingSystem
+                    var formattedResult = formatNumberForDisplay(
+                        calculationResult.toString().replace(".", decimalSeparatorSymbol)
                     )
 
                     // Remove zeros at the end of the results (after point)
@@ -643,22 +1466,18 @@ class MainActivity : AppCompatActivity() {
                                 resultWithoutZeros =
                                     resultSplited[0] + "." + resultPartAfterDecimalSeparator
                             }
-                            formattedResult = NumberFormatter.format(
-                                resultWithoutZeros.replace(
-                                    ".",
-                                    decimalSeparatorSymbol
-                                ), decimalSeparatorSymbol,
-                                groupingSeparatorSymbol,
-                                numberingSystem
+                            formattedResult = formatNumberForDisplay(
+                                resultWithoutZeros.replace(".", decimalSeparatorSymbol)
                             )
                         }
                     }
 
                     withContext(Dispatchers.Main) {
                         if (formattedResult != calculation) {
-                            binding.resultDisplay.text = formattedResult
+                            // 实时计算区不显示量级备注；历史记录仍独立显示量级。
+                            applyResultText(formattedResult, true)
                         } else {
-                            binding.resultDisplay.text = ""
+                            applyResultText("", false)
                         }
                     }
 
@@ -711,7 +1530,7 @@ class MainActivity : AppCompatActivity() {
                                             calculation = calculation,
                                             result = formattedResult,
                                             time = currentTime,
-                                            id = UUID.randomUUID().toString() // Generate a random id
+                                            id = historyElementId
                                         )
                                     )
 
@@ -723,7 +1542,7 @@ class MainActivity : AppCompatActivity() {
                                     checkEmptyHistoryForNoHistoryLabel()
 
                                     // Scroll to the bottom of the recycle view
-                                    binding.historyRecylcleView.scrollToPosition(historyAdapter.itemCount - 1)
+                                    scrollHistoryToBottom()
                                 }
                             }
                         }
@@ -731,45 +1550,43 @@ class MainActivity : AppCompatActivity() {
 
                 } else withContext(Dispatchers.Main) {
                     if (is_infinity && !division_by_0 && !domain_error && !require_real_number) {
-                        if (calculationResult < BigDecimal.ZERO) binding.resultDisplay.text = "-" + getString(
-                            R.string.infinity
-                        )
-                        else binding.resultDisplay.text = getString(R.string.value_too_large)
+                        if (calculationResult < BigDecimal.ZERO) applyResultText("-" + getString(R.string.infinity), false)
+                        else applyResultText(getString(R.string.value_too_large), false)
                     } else {
-                        withContext(Dispatchers.Main) {
-                            binding.resultDisplay.text = ""
-                        }
+                        applyResultText("")
                     }
                 }
             } else {
                 withContext(Dispatchers.Main) {
-                    binding.resultDisplay.text = ""
+                    applyResultText("")
                 }
             }
         }
     }
 
     fun keyDigitPadMappingToDisplay(view: View) {
-        updateDisplay(view, (view as Button).text as String)
+        val key = (view as Button).text.toString()
+        updateDisplay(view, key)
+        speakKey(key)
     }
 
     @SuppressLint("SetTextI18n")
     private fun addSymbol(view: View, currentSymbol: String) {
         // Get input text length
-        val textLength = binding.input.text.length
+        val textLength = inputField.text.length
 
         // If the input is not empty
         if (textLength > 0) {
             // Get cursor's current position
-            val cursorPosition = binding.input.selectionStart
+            val cursorPosition = inputField.selectionStart
 
             // Get next / previous characters relative to the cursor
             val nextChar =
-                if (textLength - cursorPosition > 0) binding.input.text[cursorPosition].toString() else "0" // use "0" as default like it's not a symbol
+                if (textLength - cursorPosition > 0) inputField.text[cursorPosition].toString() else "0" // use "0" as default like it's not a symbol
             val previousChar =
-                if (cursorPosition > 0) binding.input.text[cursorPosition - 1].toString() else "0"
+                if (cursorPosition > 0) inputField.text[cursorPosition - 1].toString() else "0"
             val prevSymbol =
-                if (cursorPosition > 1) binding.input.text[cursorPosition - 2].toString() else "0"
+                if (cursorPosition > 1) inputField.text[cursorPosition - 2].toString() else "0"
 
             if (currentSymbol != previousChar // Ignore multiple presses of the same button
                 && currentSymbol != nextChar
@@ -782,25 +1599,26 @@ class MainActivity : AppCompatActivity() {
                 // If previous character is a symbol, replace it
                 if (previousChar.matches("[+\\-÷×^]".toRegex())) {
                     keyVibration(view)
+                    speakOperator(currentSymbol)
 
-                    val leftString = binding.input.text.subSequence(0, cursorPosition - 1).toString()
-                    val rightString = binding.input.text.subSequence(cursorPosition, textLength).toString()
+                    val leftString = inputField.text.subSequence(0, cursorPosition - 1).toString()
+                    val rightString = inputField.text.subSequence(cursorPosition, textLength).toString()
 
                     // Add a parenthesis if there is another symbol before minus
                     if (currentSymbol == "-") {
                         if (previousChar in "+-") {
-                            binding.input.setText(leftString + currentSymbol + rightString)
-                            binding.input.setSelection(cursorPosition)
+                            inputField.setText(leftString + currentSymbol + rightString)
+                            inputField.setSelection(cursorPosition)
                         } else {
-                            binding.input.setText(leftString + previousChar + currentSymbol + rightString)
-                            binding.input.setSelection(cursorPosition + 1)
+                            inputField.setText(leftString + previousChar + currentSymbol + rightString)
+                            inputField.setSelection(cursorPosition + 1)
                         }
-                    } else if (cursorPosition > 1 && binding.input.text[cursorPosition - 2] != '(') {
-                        binding.input.setText(leftString + currentSymbol + rightString)
-                        binding.input.setSelection(cursorPosition)
+                    } else if (cursorPosition > 1 && inputField.text[cursorPosition - 2] != '(') {
+                        inputField.setText(leftString + currentSymbol + rightString)
+                        inputField.setSelection(cursorPosition)
                     } else if (currentSymbol == "+") {
-                        binding.input.setText(leftString + rightString)
-                        binding.input.setSelection(cursorPosition - 1)
+                        inputField.setText(leftString + rightString)
+                        inputField.setSelection(cursorPosition - 1)
                     }
                 }
                 // If next character is a symbol, replace it
@@ -808,22 +1626,27 @@ class MainActivity : AppCompatActivity() {
                     && currentSymbol != "%"
                 ) { // Make sure that percent symbol doesn't replace succeeding symbols
                     keyVibration(view)
+                    speakOperator(currentSymbol)
 
-                    val leftString = binding.input.text.subSequence(0, cursorPosition).toString()
-                    val rightString = binding.input.text.subSequence(cursorPosition + 1, textLength).toString()
+                    val leftString = inputField.text.subSequence(0, cursorPosition).toString()
+                    val rightString = inputField.text.subSequence(cursorPosition + 1, textLength).toString()
 
                     if (cursorPosition > 0 && previousChar != "(") {
-                        binding.input.setText(leftString + currentSymbol + rightString)
-                        binding.input.setSelection(cursorPosition + 1)
-                    } else if (currentSymbol == "+") binding.input.setText(leftString + rightString)
+                        inputField.setText(leftString + currentSymbol + rightString)
+                        inputField.setSelection(cursorPosition + 1)
+                    } else if (currentSymbol == "+") inputField.setText(leftString + rightString)
                 }
                 // Otherwise just update the display
                 else if (cursorPosition > 0 || nextChar != "0" && currentSymbol == "-") {
                     updateDisplay(view, currentSymbol)
+                    speakOperator(currentSymbol)
                 } else keyVibration(view)
             } else keyVibration(view)
         } else { // Allow minus symbol, even if the input is empty
-            if (currentSymbol == "-") updateDisplay(view, currentSymbol)
+            if (currentSymbol == "-") {
+                updateDisplay(view, currentSymbol)
+                speakOperator(currentSymbol)
+            }
             else keyVibration(view)
         }
     }
@@ -849,35 +1672,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun pointButton(view: View) {
-        val cursorPosition = binding.input.selectionStart
+        val cursorPosition = inputField.selectionStart
         var currentNumber = ""
-        if (binding.input.text.toString().isNotEmpty()) {
+        if (inputField.text.toString().isNotEmpty()) {
             var startPosition = 0
             var endPosition = 0
             if (cursorPosition > 0) {
                 startPosition = cursorPosition
-                while (startPosition > 0 && (binding.input.text[startPosition - 1].isDigit()
-                            || binding.input.text[startPosition - 1].toString() == decimalSeparatorSymbol
-                            || binding.input.text[startPosition - 1].toString() == groupingSeparatorSymbol)) {
+                while (startPosition > 0 && (inputField.text[startPosition - 1].isDigit()
+                            || inputField.text[startPosition - 1].toString() == decimalSeparatorSymbol
+                            || inputField.text[startPosition - 1].toString() == groupingSeparatorSymbol)) {
                     startPosition -= 1
                 }
             }
-            if (cursorPosition == binding.input.text.length) {
-                endPosition = binding.input.text.length
+            if (cursorPosition == inputField.text.length) {
+                endPosition = inputField.text.length
             }
-            if (cursorPosition < binding.input.text.length) {
+            if (cursorPosition < inputField.text.length) {
                 endPosition = if (cursorPosition != 0) cursorPosition else 0
-                while (endPosition < binding.input.text.length
-                    && (binding.input.text[endPosition].isDigit()
-                            || binding.input.text[endPosition].toString() == decimalSeparatorSymbol
-                            || binding.input.text[endPosition].toString() == groupingSeparatorSymbol)) {
+                while (endPosition < inputField.text.length
+                    && (inputField.text[endPosition].isDigit()
+                            || inputField.text[endPosition].toString() == decimalSeparatorSymbol
+                            || inputField.text[endPosition].toString() == groupingSeparatorSymbol)) {
                         endPosition += 1
                     }
             }
-            currentNumber = binding.input.text.substring(startPosition, endPosition)
+            currentNumber = inputField.text.substring(startPosition, endPosition)
         }
         if (decimalSeparatorSymbol !in currentNumber) {
             updateDisplay(view, decimalSeparatorSymbol)
+            // 小数点按键报“点”（与系统区域设置的小数分隔符无关）
+            speakKey(".")
         }
     }
 
@@ -944,11 +1769,13 @@ class MainActivity : AppCompatActivity() {
     fun squareButton(view: View) {
         if (!isInvButtonClicked) {
             updateDisplay(view, "√")
+            speakOperator("√")
         } else {
             if (MyPreferences(this).addModuloButton) {
                 updateDisplay(view, "#")
             } else {
                 updateDisplay(view, "^2")
+                speakOperator("^2")
             }
 
         }
@@ -1000,9 +1827,12 @@ class MainActivity : AppCompatActivity() {
 
     fun clearButton(view: View) {
         keyVibration(view)
-        binding.input.setText("")
-        binding.resultDisplay.text = ""
+        val hadContent = inputField.text.isNotEmpty() || currentResultText().isNotEmpty()
+        inputField.setText("")
+        applyResultText("")
         isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
+        // 清空（AC）操作播报“归零”；若本来为空则仅打断正在进行的播报
+        if (hadContent) speak(NumberSpeaker.PHRASE_CLEAR) else stopVoice()
     }
 
     @SuppressLint("SetTextI18n")
@@ -1010,18 +1840,37 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.Default) {
             keyVibration(view)
 
-            val calculation = binding.input.text.toString()
+            val rawCalculation = inputField.text.toString()
+            val calculation = trimTrailingOperators(rawCalculation)
 
-            Expression().addParenthesis(calculation)
+            if (rawCalculation.isNotEmpty() && calculation.isEmpty()) {
+                withContext(Dispatchers.Main) {
+                    setErrorColor(true)
+                    applyResultText(getString(R.string.syntax_error), false)
+                    speak(NumberSpeaker.PHRASE_SYNTAX_ERROR)
+                }
+                return@launch
+            }
 
             if (calculation != "") {
+                division_by_0 = false
+                domain_error = false
+                syntax_error = false
+                is_infinity = false
+                require_real_number = false
+                val calculationTmp = Expression().getCleanExpression(
+                    calculation,
+                    decimalSeparatorSymbol,
+                    groupingSeparatorSymbol
+                )
+                calculationResult = Calculator(
+                    MyPreferences(this@MainActivity).numberPrecision!!.toInt()
+                ).evaluate(calculationTmp, isDegreeModeActivated)
+                calculationResult = roundResult(calculationResult)
 
                 val resultString = calculationResult.toString()
-                var formattedResult = NumberFormatter.format(
-                    resultString.replace(".", decimalSeparatorSymbol),
-                    decimalSeparatorSymbol,
-                    groupingSeparatorSymbol,
-                    numberingSystem
+                var formattedResult = formatNumberForDisplay(
+                    resultString.replace(".", decimalSeparatorSymbol)
                 )
 
                 // If result is a number and it is finite
@@ -1036,36 +1885,35 @@ class MainActivity : AppCompatActivity() {
                             resultWithoutZeros =
                                 resultSplited[0] + "." + resultPartAfterDecimalSeparator
                         }
-                        formattedResult = NumberFormatter.format(
-                            resultWithoutZeros.replace(
-                                ".",
-                                decimalSeparatorSymbol
-                            ), decimalSeparatorSymbol, groupingSeparatorSymbol,
-                            numberingSystem
+                        formattedResult = formatNumberForDisplay(
+                            resultWithoutZeros.replace(".", decimalSeparatorSymbol)
                         )
                     }
 
-                    // Hide the cursor before updating binding.input to avoid weird cursor movement
+                    // Hide the cursor before updating inputField to avoid weird cursor movement
                     withContext(Dispatchers.Main) {
-                        binding.input.isCursorVisible = false
+                        inputField.isCursorVisible = false
                     }
 
                     // Display result
-                    withContext(Dispatchers.Main) { binding.input.setText(formattedResult) }
+                    withContext(Dispatchers.Main) { inputField.setText(formattedResult) }
 
                     // Set cursor
                     withContext(Dispatchers.Main) {
                         // Scroll to the end
-                        binding.input.setSelection(binding.input.length())
+                        inputField.setSelection(inputField.length())
 
                         // Hide the cursor (do not remove this, it's not a duplicate)
-                        binding.input.isCursorVisible = false
+                        inputField.isCursorVisible = false
 
-                        // Clear resultDisplay
-                        binding.resultDisplay.text = ""
+                        // 实时计算区结果不追加量级备注。
+                        applyResultText("", false)
+
+                        // 结果播报：等于 + 结果
+                        speakResult()
                     }
 
-                    if (calculation != formattedResult) {
+                    if (calculation != formattedResult || rawCalculation != calculation) {
                         val history = MyPreferences(this@MainActivity).getHistory()
 
                         isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
@@ -1097,7 +1945,7 @@ class MainActivity : AppCompatActivity() {
                                         calculation = calculation,
                                         result = formattedResult,
                                         time = currentTime,
-                                        id = UUID.randomUUID().toString() // Generate a random id
+                                        id = historyElementId
                                     )
                                 )
 
@@ -1108,7 +1956,7 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 checkEmptyHistoryForNoHistoryLabel()
                                 // Scroll to the bottom of the recycle view
-                                binding.historyRecylcleView.scrollToPosition(historyAdapter.itemCount - 1)
+                                scrollHistoryToBottom()
                             }
                         }
                     }
@@ -1117,26 +1965,31 @@ class MainActivity : AppCompatActivity() {
                     withContext(Dispatchers.Main) {
                         if (syntax_error) {
                             setErrorColor(true)
-                            binding.resultDisplay.text = getString(R.string.syntax_error)
+                            applyResultText(getString(R.string.syntax_error), false)
+                            speak(NumberSpeaker.PHRASE_SYNTAX_ERROR)
                         } else if (domain_error) {
                             setErrorColor(true)
-                            binding.resultDisplay.text = getString(R.string.domain_error)
+                            applyResultText(getString(R.string.domain_error), false)
+                            speak(NumberSpeaker.PHRASE_DOMAIN_ERROR)
                         } else if (require_real_number) {
                             setErrorColor(true)
-                            binding.resultDisplay.text = getString(R.string.require_real_number)
+                            applyResultText(getString(R.string.require_real_number), false)
+                            speak(NumberSpeaker.PHRASE_INVALID_RESULT)
                         } else if (division_by_0) {
                             setErrorColor(true)
-                            binding.resultDisplay.text = getString(R.string.division_by_0)
+                            applyResultText(getString(R.string.division_by_0), false)
+                            speak(NumberSpeaker.PHRASE_DIVIDE_BY_ZERO)
                         } else if (is_infinity) {
-                            if (calculationResult < BigDecimal.ZERO) binding.resultDisplay.text = "-" + getString(
+                            if (calculationResult < BigDecimal.ZERO) applyResultText("-" + getString(
                                 R.string.infinity
-                            )
-                            else binding.resultDisplay.text = getString(R.string.value_too_large)
+                            ), false)
+                            else applyResultText(getString(R.string.value_too_large), false)
+                            speak(NumberSpeaker.PHRASE_OUT_OF_RANGE)
                             //} else if (result.isNaN()) {
                             //    setErrorColor(true)
                             //    binding.resultDisplay.setText(getString(R.string.math_error))
                         } else {
-                            binding.resultDisplay.text = formattedResult
+                            applyResultText(formattedResult, true)
                             isEqualLastAction =
                                 true // Do not clear the calculation (if you click into a number) if there is an error
                         }
@@ -1144,27 +1997,29 @@ class MainActivity : AppCompatActivity() {
                 }
 
             } else {
-                withContext(Dispatchers.Main) { binding.resultDisplay.text = "" }
+                withContext(Dispatchers.Main) { applyResultText("") }
             }
         }
     }
 
     fun leftParenthesisButton(view: View) {
         updateDisplay(view, "(")
+        speakOperator("(")
     }
 
     fun rightParenthesisButton(view: View) {
         updateDisplay(view, ")")
+        speakOperator(")")
     }
 
     fun parenthesesButton(view: View) {
-        val cursorPosition = binding.input.selectionStart
-        val textLength = binding.input.text.length
+        val cursorPosition = inputField.selectionStart
+        val textLength = inputField.text.length
 
         var openParentheses = 0
         var closeParentheses = 0
 
-        val text = binding.input.text.toString()
+        val text = inputField.text.toString()
 
         for (i in 0 until cursorPosition) {
             if (text[i] == '(') {
@@ -1176,24 +2031,29 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (
-            !(textLength > cursorPosition && binding.input.text.toString()[cursorPosition] in "×÷+-^")
+            !(textLength > cursorPosition && inputField.text.toString()[cursorPosition] in "×÷+-^")
             && (
                     openParentheses == closeParentheses
-                            || binding.input.text.toString()[cursorPosition - 1] == '('
-                            || binding.input.text.toString()[cursorPosition - 1] in "×÷+-^"
+                            || inputField.text.toString()[cursorPosition - 1] == '('
+                            || inputField.text.toString()[cursorPosition - 1] in "×÷+-^"
                     )
         ) {
             updateDisplay(view, "(")
+            // 自动识别为左括号 -> 播报“左括号”
+            speakOperator("(")
         } else {
             updateDisplay(view, ")")
+            // 自动识别为右括号 -> 播报“右括号”
+            speakOperator(")")
         }
     }
 
     fun backspaceButton(view: View) {
         keyVibration(view)
+        speak(NumberSpeaker.PHRASE_DELETE)
 
-        var cursorPosition = binding.input.selectionStart
-        val textLength = binding.input.text.length
+        var cursorPosition = inputField.selectionStart
+        val textLength = inputField.text.length
         var newValue = ""
         var isFunction = false
         var isDecimal = false
@@ -1208,11 +2068,11 @@ class MainActivity : AppCompatActivity() {
             val functionsList =
                 listOf("cos⁻¹(", "sin⁻¹(", "tan⁻¹(", "cos(", "sin(", "tan(", "ln(", "log(", "log₂(", "exp(")
             for (function in functionsList) {
-                val leftPart = binding.input.text.subSequence(0, cursorPosition).toString()
+                val leftPart = inputField.text.subSequence(0, cursorPosition).toString()
                 if (leftPart.endsWith(function)) {
-                    newValue = binding.input.text.subSequence(0, cursorPosition - function.length)
+                    newValue = inputField.text.subSequence(0, cursorPosition - function.length)
                         .toString() +
-                            binding.input.text.subSequence(cursorPosition, textLength).toString()
+                            inputField.text.subSequence(cursorPosition, textLength).toString()
                     isFunction = true
                     functionLength = function.length - 1
                     break
@@ -1221,21 +2081,21 @@ class MainActivity : AppCompatActivity() {
             // Else
             if (!isFunction) {
                 // remove the grouping separator
-                val leftPart = binding.input.text.subSequence(0, cursorPosition).toString()
+                val leftPart = inputField.text.subSequence(0, cursorPosition).toString()
                 val leftPartWithoutSpaces = leftPart.replace(groupingSeparatorSymbol, "")
                 functionLength = leftPart.length - leftPartWithoutSpaces.length
 
                 newValue = leftPartWithoutSpaces.subSequence(0, leftPartWithoutSpaces.length - 1)
                     .toString() +
-                        binding.input.text.subSequence(cursorPosition, textLength).toString()
+                        inputField.text.subSequence(cursorPosition, textLength).toString()
 
-                isDecimal = binding.input.text[cursorPosition - 1] == decimalSeparatorSymbol[0]
+                isDecimal = inputField.text[cursorPosition - 1] == decimalSeparatorSymbol[0]
             }
 
             // Handle decimal deletion as a special case when finding cursor position
             var rightSideCommas = 0
-            if (isDecimal) {
-                val oldString = binding.input.text
+            if (isDecimal && MyPreferences(this).digitGroupingEnabled) {
+                val oldString = inputField.text
                 var immediateRightDigits = 0
                 var index = cursorPosition
                 // Find number of digits that were previously to the right of the decimal
@@ -1249,12 +2109,12 @@ class MainActivity : AppCompatActivity() {
             }
 
             val newValueFormatted =
-                NumberFormatter.format(newValue, decimalSeparatorSymbol, groupingSeparatorSymbol, numberingSystem)
+                formatNumberForDisplay(newValue)
             var cursorOffset = newValueFormatted.length - newValue.length - rightSideCommas
             if (cursorOffset < 0) cursorOffset = 0
 
-            binding.input.setText(newValueFormatted)
-            binding.input.setSelection((cursorPosition - 1 + cursorOffset - functionLength).takeIf { it > 0 }
+            inputField.setText(newValueFormatted)
+            inputField.setSelection((cursorPosition - 1 + cursorOffset - functionLength).takeIf { it > 0 }
                 ?: 0)
         }
     }
@@ -1282,24 +2142,335 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun scientistModeSwitchButton(view: View) {
+        if (MyPreferences(this).keypadLayout == "square") {
+            hideScientificMode()
+            return
+        }
         enableOrDisableScientistMode()
     }
 
     private fun updateInputDisplay() {
-        val expression = binding.input.text.toString()
-        val formatted = NumberFormatter.format(expression, decimalSeparatorSymbol, groupingSeparatorSymbol, numberingSystem)
-        val cursorPosition = binding.input.selectionStart
-        binding.input.setText(formatted)
+        val expression = inputField.text.toString()
+        val formatted = formatNumberForDisplay(expression)
+        val cursorPosition = inputField.selectionStart
+        inputField.setText(formatted)
         // Set cursor to previous location before resume.
         // Setting text on resume resets cursor to position 0
-        binding.input.setSelection(cursorPosition)
+        inputField.setSelection(cursorPosition)
     }
 
     // Update settings
+    override fun onStop() {
+        // 离开界面时停止播报，避免后台继续出声
+        stopVoice()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        removeKeypadHeightPolicyListener()
+        if (::itemTouchHelper.isInitialized) {
+            itemTouchHelper.attachToRecyclerView(null)
+        }
+        fullscreenItemTouchHelper?.attachToRecyclerView(null)
+        voiceSpeaker?.release()
+        voiceSpeaker = null
+        super.onDestroy()
+    }
+
+    // ---- 计算区（键盘区）高度策略实现 ----
+
+    /** 仅默认竖屏布局（8 行键盘 + 独立实时计算区）应用该策略；横屏/平板变体保持原样。 */
+    private fun hasKeypadHeightPolicyViews(): Boolean {
+        if (MyPreferences(this).keypadLayout == "square") return false
+        val table = binding.tableLayout
+        return binding.scientistModeRow1 != null &&
+            binding.displayScrollView != null &&
+            table.childCount == 8 &&
+            table.getChildAt(0).id == R.id.scientistModeRow1
+    }
+
+    private fun contentWidthOfRoot(): Int =
+        binding.mainConstraintLayout.width - binding.mainConstraintLayout.paddingLeft - binding.mainConstraintLayout.paddingRight
+
+    private fun contentHeightOfRoot(): Int =
+        binding.mainConstraintLayout.height - binding.mainConstraintLayout.paddingTop - binding.mainConstraintLayout.paddingBottom
+
+    private fun topMarginOf(view: View): Int =
+        (view.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0
+
+    private fun bottomMarginOf(view: View): Int =
+        (view.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+
+    private fun ensureKeypadHeightPolicyListener() {
+        if (!hasKeypadHeightPolicyViews()) return
+        if (keypadPreDrawListener != null) return
+        val listener = ViewTreeObserver.OnPreDrawListener { onKeypadPreDraw() }
+        keypadPreDrawListener = listener
+        binding.tableLayout.viewTreeObserver.addOnPreDrawListener(listener)
+    }
+
+    private fun removeKeypadHeightPolicyListener() {
+        keypadPreDrawListener?.let { listener ->
+            val vto = binding.tableLayout.viewTreeObserver
+            if (vto.isAlive) vto.removeOnPreDrawListener(listener)
+        }
+        keypadPreDrawListener = null
+    }
+
+    /**
+     * 绘制前调整底部按键区高度：
+     * - ACTIVE：按键区高度 = 科学模式基准总高（row1+row2+row3+底部 5 行，按 26% 参考线计算），保持原交互；
+     * - 非 ACTIVE：按键区高度 = 底部 5 行基准高（row1 已隐藏），上方紫色区域（历史记录区 + 实时计算区）自动获得剩余空间。
+     */
+    private fun onKeypadPreDraw(): Boolean {
+        if (!hasKeypadHeightPolicyViews()) return true
+        val table = binding.tableLayout
+        if (table.width <= 0 || binding.mainConstraintLayout.height <= 0) return true
+        val contentWidth = contentWidthOfRoot()
+        val contentHeight = contentHeightOfRoot()
+        if (contentWidth <= 0 || contentHeight <= 0) return true
+
+        val active = binding.scientistModeRow2.visibility == View.VISIBLE &&
+            binding.scientistModeRow3.visibility == View.VISIBLE
+
+        val base = ensureKeypadBaseline(table, contentWidth, contentHeight) ?: return true
+        val lp = binding.constraintLayout2.layoutParams as ConstraintLayout.LayoutParams
+
+        if (active) {
+            if (keypadCompactApplied || lp.height != base.activeTotalHeight) {
+                applyActiveKeypad(base)
+                return false
+            }
+            return true
+        }
+
+        if (!keypadCompactApplied || lp.height != base.compactTotalHeight) {
+            applyCompactKeypad(base)
+            return false
+        }
+        return true
+    }
+
+    private fun ensureKeypadBaseline(table: TableLayout, contentWidth: Int, contentHeight: Int): KeypadBaseline? {
+        val cached = keypadBaseline
+        if (cached != null && cached.contentWidth == contentWidth && cached.contentHeight == contentHeight) return cached
+        val measured = measureActiveBaseline(table, contentHeight)
+        keypadBaseline = measured
+        return measured
+    }
+
+    /**
+     * 离屏测量 ACTIVE 等价布局（row1/row2/row3 临时 INVISIBLE 参与测量），得到：
+     * - activeTotalHeight：科学模式下按键区总高（按 26% 参考线 + 把手条计算，与原版一致）
+     * - basicHeights：底部 5 行普通按键在科学模式下的真实高度
+     * - compactTotalHeight：底部 5 行基准总高（普通模式按键区高度）
+     */
+    private fun measureActiveBaseline(table: TableLayout, contentHeight: Int): KeypadBaseline? {
+        val width = table.width
+        if (width <= 0) return null
+        val stripHeight = resources.getDimensionPixelSize(R.dimen.panel_handle_height)
+        val activeTotal = contentHeight - Math.round(contentHeight * ACTIVE_GUIDE_PERCENT) - stripHeight
+        if (activeTotal <= 0) return null
+        val row1 = binding.scientistModeRow1 ?: return null
+        val row2 = binding.scientistModeRow2
+        val row3 = binding.scientistModeRow3
+        val oldRow1 = row1.visibility
+        val oldRow2 = row2.visibility
+        val oldRow3 = row3.visibility
+        row1.visibility = View.INVISIBLE
+        row2.visibility = View.INVISIBLE
+        row3.visibility = View.INVISIBLE
+        try {
+            table.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(activeTotal, View.MeasureSpec.EXACTLY)
+            )
+            val basicHeights = IntArray(5) { table.getChildAt(3 + it).measuredHeight }
+            val basicTop = IntArray(5) { topMarginOf(table.getChildAt(3 + it)) }
+            val basicBottom = IntArray(5) { bottomMarginOf(table.getChildAt(3 + it)) }
+            var compactTotal = table.paddingTop + table.paddingBottom
+            for (i in 0..4) compactTotal += basicHeights[i] + basicTop[i] + basicBottom[i]
+            return KeypadBaseline(
+                contentWidth = contentWidthOfRoot(),
+                contentHeight = contentHeightOfRoot(),
+                paddingTop = table.paddingTop,
+                paddingBottom = table.paddingBottom,
+                basicHeights = basicHeights,
+                basicTopMargins = basicTop,
+                basicBottomMargins = basicBottom,
+                activeTotalHeight = activeTotal,
+                compactTotalHeight = compactTotal
+            )
+        } catch (_: Exception) {
+            return null
+        } finally {
+            row1.visibility = oldRow1
+            row2.visibility = oldRow2
+            row3.visibility = oldRow3
+            table.requestLayout()
+        }
+    }
+
+    /** 普通运算模式：按键区高度固定为底部 5 行基准总高，贴底显示；上方紫色区域自动扩展给历史记录区与实时计算区。 */
+    private fun applyCompactKeypad(base: KeypadBaseline) {
+        val lp = binding.constraintLayout2.layoutParams as ConstraintLayout.LayoutParams
+        lp.height = base.compactTotalHeight
+        lp.topToTop = ConstraintLayout.LayoutParams.UNSET
+        lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
+        lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+        lp.topMargin = 0
+        binding.constraintLayout2.layoutParams = lp
+        keypadCompactApplied = true
+        binding.constraintLayout2.requestLayout()
+    }
+
+    /** 科学模式：按键区恢复为科学模式基准总高（row1+row2+row3+底部 5 行），保持原有布局与交互。 */
+    private fun applyActiveKeypad(base: KeypadBaseline) {
+        val lp = binding.constraintLayout2.layoutParams as ConstraintLayout.LayoutParams
+        lp.height = base.activeTotalHeight
+        lp.topToTop = ConstraintLayout.LayoutParams.UNSET
+        lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
+        lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+        lp.topMargin = 0
+        binding.constraintLayout2.layoutParams = lp
+        keypadCompactApplied = false
+        binding.constraintLayout2.requestLayout()
+    }
+
+    private fun applyKeypadLayoutPreference() {
+        val squareMode = MyPreferences(this).keypadLayout == "square"
+        val squareGrid = findViewById<View>(R.id.squareKeypadLayout) ?: return
+        applySquareColorPalette(squareMode)
+        if (squareMode) {
+            removeKeypadHeightPolicyListener()
+            binding.tableLayout.visibility = View.GONE
+            squareGrid.visibility = View.VISIBLE
+            hideScientificMode()
+            val lp = binding.constraintLayout2.layoutParams as ConstraintLayout.LayoutParams
+            lp.height = 0
+            lp.topToTop = ConstraintLayout.LayoutParams.UNSET
+            lp.topToBottom = ConstraintLayout.LayoutParams.UNSET
+            lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+            lp.topMargin = 0
+            binding.constraintLayout2.layoutParams = lp
+            squareGrid.post {
+                val width = contentWidthOfRoot()
+                val cell = (width / 4).coerceAtLeast(1)
+                val gp = squareGrid.layoutParams
+                gp.width = cell * 4
+                gp.height = cell * 5
+                squareGrid.layoutParams = gp
+                val containerParams = binding.constraintLayout2.layoutParams
+                containerParams.height = cell * 5
+                binding.constraintLayout2.layoutParams = containerParams
+                binding.constraintLayout2.requestLayout()
+            }
+        } else {
+            binding.tableLayout.visibility = View.VISIBLE
+            squareGrid.visibility = View.GONE
+            keypadCompactApplied = false
+            keypadBaseline = null
+            ensureKeypadHeightPolicyListener()
+        }
+    }
+
+    private fun resolveThemeColor(attrRes: Int, fallbackRes: Int): Int {
+        val value = android.util.TypedValue()
+        return if (theme.resolveAttribute(attrRes, value, true)) {
+            if (value.resourceId != 0) ContextCompat.getColor(this, value.resourceId) else value.data
+        } else {
+            ContextCompat.getColor(this, fallbackRes)
+        }
+    }
+
+    /**
+     * 方块布局使用固定的深色配色；切回原生布局时恢复由主题属性控制的配色。
+     */
+    private fun applySquareColorPalette(enabled: Boolean) {
+        val density = resources.displayMetrics.density
+        val pad = ((0.5f * density).toInt()).coerceAtLeast(1)
+        val keyColor = ContextCompat.getColor(this, R.color.square_key_color)
+        val operatorColor = ContextCompat.getColor(this, R.color.square_key_operator_color)
+        val clearColor = ContextCompat.getColor(this, R.color.square_key_clear_color)
+        val backspaceColor = ContextCompat.getColor(this, R.color.square_key_backspace_color)
+        val equalsColor = ContextCompat.getColor(this, R.color.square_key_equals_color)
+        val keyTextColor = ContextCompat.getColor(this, R.color.square_key_text_color)
+        val panelColor = ContextCompat.getColor(this, R.color.square_panel_color)
+        val panelTextColor = ContextCompat.getColor(this, R.color.square_panel_text_color)
+        val noteTextColor = ContextCompat.getColor(this, R.color.square_note_text_color)
+        val separatorColor = ContextCompat.getColor(this, R.color.square_separator_color)
+
+        val squareGrid = findViewById<View>(R.id.squareKeypadLayout)
+        squareGrid?.background = if (enabled) android.graphics.drawable.ColorDrawable(separatorColor) else null
+
+        val keyButtonIds = intArrayOf(
+            R.id.squareClearButton, R.id.squareParenthesesButton, R.id.squarePercentButton,
+            R.id.squareDivideButton, R.id.squareSevenButton, R.id.squareEightButton,
+            R.id.squareNineButton, R.id.squareMultiplyButton, R.id.squareFourButton,
+            R.id.squareFiveButton, R.id.squareSixButton, R.id.squareSubtractButton,
+            R.id.squareOneButton, R.id.squareTwoButton, R.id.squareThreeButton,
+            R.id.squareAddButton, R.id.squareZeroButton, R.id.squarePointButton,
+            R.id.squareBackspaceButton, R.id.squareEqualsButton
+        )
+        for (id in keyButtonIds) {
+            val button = findViewById<View>(id) ?: continue
+            button.backgroundTintList = if (enabled) {
+                android.content.res.ColorStateList.valueOf(keyColor)
+            } else {
+                null
+            }
+            if (enabled) {
+                if (button is android.widget.ImageButton) {
+                    button.imageTintList = android.content.res.ColorStateList.valueOf(keyTextColor)
+                } else if (button is android.widget.TextView) {
+                    button.setTextColor(keyTextColor)
+                }
+            }
+            if (enabled) {
+                val color = when (id) {
+                    R.id.squareClearButton -> clearColor
+                    R.id.squareBackspaceButton -> backspaceColor
+                    R.id.squareEqualsButton -> equalsColor
+                    R.id.squareParenthesesButton, R.id.squarePercentButton,
+                    R.id.squareDivideButton, R.id.squareMultiplyButton,
+                    R.id.squareSubtractButton, R.id.squareAddButton -> operatorColor
+                    else -> keyColor
+                }
+                button.backgroundTintList = android.content.res.ColorStateList.valueOf(color)
+            }
+            if (enabled) {
+                button.setPadding(pad, pad, pad, pad)
+            }
+        }
+
+        val nativePanelColor = resolveThemeColor(R.attr.foreground_color, R.color.foreground_color)
+        val nativeTextColor = resolveThemeColor(R.attr.text_color, R.color.text_color)
+        val nativeSecondTextColor = resolveThemeColor(R.attr.text_second_color, R.color.text_second_color)
+        val nativeOverlayBackground = if (enabled) {
+            android.graphics.drawable.ColorDrawable(panelColor)
+        } else {
+            ContextCompat.getDrawable(this, R.drawable.display_background)
+        }
+        binding.historyCalcPanel?.background = nativeOverlayBackground
+        binding.historyRecylcleView.setBackgroundColor(if (enabled) panelColor else nativePanelColor)
+        binding.displayScrollView?.setBackgroundColor(if (enabled) panelColor else nativePanelColor)
+        binding.inlineInput?.setTextColor(if (enabled) panelTextColor else nativeTextColor)
+        binding.inlineInput?.resultColor = if (enabled) panelTextColor else nativeSecondTextColor
+        binding.noHistoryText.setTextColor(if (enabled) panelTextColor else nativeTextColor)
+        binding.fullscreenHistoryOverlay?.setBackgroundColor(if (enabled) panelColor else nativePanelColor)
+        binding.fullscreenHistoryRecyclerView?.setBackgroundColor(if (enabled) panelColor else nativePanelColor)
+        binding.fullscreenNoHistoryText?.setTextColor(if (enabled) panelTextColor else nativeTextColor)
+
+        historyAdapter.squarePalette = enabled
+        historyAdapter.notifyDataSetChanged()
+    }
+    // Method to add padding to app window to accommodate system bars
     override fun onResume() {
         super.onResume()
 
-        if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) {
+        if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE &&
+            MyPreferences(this).keypadLayout != "square"
+        ) {
             // scientific mode enabled by default in portrait mode (if option enabled)
             val storedType = MyPreferences(this).scientificMode
             scientificModeType = ScientificMode.getScientificModeType(storedType)
@@ -1307,9 +2478,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         fixView()
+        updateVoiceFabState()
 
-        val fromPrefs = MyPreferences(this).numberingSystem
-        numberingSystem = fromPrefs.toNumberingSystem()
+        // 计算区高度策略（仅默认竖屏布局生效）
+        ensureKeypadHeightPolicyListener()
+
 
         // Update the theme
         val themes = Themes(this)
@@ -1321,8 +2494,8 @@ class MainActivity : AppCompatActivity() {
         if (appLanguage != Locale.getDefault()) {
             appLanguage = Locale.getDefault()
             // Clear inputs to avoid conflicts with decimal & grouping separators
-            binding.input.setText("")
-            binding.resultDisplay.text = ""
+            inputField.setText("")
+            applyResultText("")
         } else {
             updateResultDisplay()
             updateInputDisplay()
@@ -1362,23 +2535,18 @@ class MainActivity : AppCompatActivity() {
             history.removeAt(0)
         }
         MyPreferences(this@MainActivity).saveHistory(history)
+        // 返回主界面时重新绑定历史列表，确保数字分隔符等设置立即生效。
+        historyAdapter.reloadHistory()
 
-        // Disable history if setting enabled
-        if (historySize == 0) {
-            binding.historyRecylcleView.visibility = View.GONE
-            binding.slidingLayoutButton.visibility = View.GONE
-            binding.slidingLayout.isEnabled = false
-        } else {
-            binding.slidingLayoutButton.visibility = View.VISIBLE
-            binding.slidingLayout.isEnabled = true
-            checkEmptyHistoryForNoHistoryLabel()
-        }
+        // Disable history list if setting enabled (计算区面板保持可用)
+        checkEmptyHistoryForNoHistoryLabel()
+        applyKeypadLayoutPreference()
 
         // Check backspace location preference
         checkBackspacePosition()
 
         // Disable the keyboard on display EditText
-        binding.input.showSoftInputOnFocus = false
+        inputField.showSoftInputOnFocus = false
 
         // Enable the possibility to show the activity on the lock screen
         val canShowOnLockScreen = MyPreferences(this).showOnLockScreen
@@ -1386,13 +2554,23 @@ class MainActivity : AppCompatActivity() {
 }
 
     fun checkEmptyHistoryForNoHistoryLabel() {
-        if (historyAdapter.itemCount==0) {
+        val historyDisabled = MyPreferences(this).historySize!!.toInt() == 0
+        if (historyDisabled) {
             binding.historyRecylcleView.visibility = View.GONE
-            binding.noHistoryText.visibility = View.VISIBLE
-        }else {
             binding.noHistoryText.visibility = View.GONE
-            binding.historyRecylcleView.visibility = View.VISIBLE
+            binding.fullscreenHistoryRecyclerView?.visibility = View.GONE
+            binding.fullscreenNoHistoryText?.visibility = View.GONE
+            if (isHistoryExpansionVisible()) collapseHistoryExpansion()
+            return
         }
+
+        val isEmpty = historyAdapter.itemCount == 0
+        binding.historyRecylcleView.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        binding.noHistoryText.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.fullscreenHistoryRecyclerView?.visibility =
+            if (isEmpty) View.GONE else View.VISIBLE
+        binding.fullscreenNoHistoryText?.visibility =
+            if (isEmpty) View.VISIBLE else View.GONE
     }
 
     private fun manageScientificMode(scientificModeTypes: ScientificModeTypes) {
@@ -1406,7 +2584,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun enableOrDisableScientistMode(isEnabled: Boolean) {
         val imageId = if (isEnabled) R.drawable.ic_baseline_keyboard_arrow_up_24 else R.drawable.ic_baseline_keyboard_arrow_down_24
-        binding.scientistModeRow1?.isVisible = true
+        // 普通运算模式（isEnabled=false）不显示 row1（开根号/π/平方/阶乘/展开按钮）
+        binding.scientistModeRow1?.isVisible = isEnabled
         binding.scientistModeRow2.isVisible = isEnabled
         binding.scientistModeRow3.isVisible = isEnabled
         binding.degreeTextView.visibility = View.VISIBLE
@@ -1429,20 +2608,66 @@ class MainActivity : AppCompatActivity() {
         binding.degreeTextView.visibility = View.GONE
     }
 
-    // Method to add padding to app window to accommodate system bars
     fun fixView() {
+        // 内容绘制到系统栏区域，由布局自身显示背景，避免状态栏出现独立色带。
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-
             v.updatePadding(
                 left = systemBars.left,
-                top = systemBars.top,
                 right = systemBars.right,
                 bottom = systemBars.bottom
             )
-
-            // Return the insets to allow other listeners to consume them
             insets
         }
+        updateSystemBarAppearance()
+    }
+
+    private fun isSquareLayoutActive(): Boolean =
+        MyPreferences(this).keypadLayout == "square"
+
+    private fun topBackgroundColor(): Int {
+        return if (isSquareLayoutActive()) {
+            ContextCompat.getColor(this, R.color.square_panel_color)
+        } else {
+            resolveThemeColor(R.attr.foreground_color, R.color.foreground_color)
+        }
+    }
+
+    private fun updateSystemBarAppearance() {
+        val topColor = topBackgroundColor()
+        val lightBackground = androidx.core.graphics.ColorUtils.calculateLuminance(topColor) > 0.5
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = lightBackground
+        insetsController.isAppearanceLightNavigationBars = lightBackground
+        view.setBackgroundColor(topColor)
+        binding.historyCalcPanel?.setBackgroundColor(
+            if (isSquareLayoutActive()) {
+                ContextCompat.getColor(this, R.color.square_panel_color)
+            } else {
+                resolveThemeColor(R.attr.foreground_color, R.color.foreground_color)
+            }
+        )
+        binding.historyCalcPanel?.clipToPadding = false
+        binding.historyCalcPanel?.clipChildren = false
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -39,4 +39,16 @@
     <color name="amoled_separator_color">#EFEFEF</color>
     <color name="amoled_switch_primary_color">#fff</color>
     <color name="amoled_switch_on_primary_color">#D3D3D3</color>
+    <color name="history_note_text_color">#2E7D32</color>
+    <color name="square_key_color">#D5D5D5</color>
+    <color name="square_key_operator_color">#44DDA2</color>
+    <color name="square_key_clear_color">#44DDA2</color>
+    <color name="square_key_backspace_color">#44DDA2</color>
+    <color name="square_key_equals_color">#44DDA2</color>
+    <color name="square_key_text_color">#202020</color>
+    <color name="square_panel_color">#202020</color>
+    <color name="square_panel_text_color">#FFFFFF</color>
+    <color name="square_note_text_color">#44DDA2</color>
+    <color name="square_separator_color">#202020</color>
 </resources>
+

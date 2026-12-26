@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GridLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/squareKeypadLayout"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:alignmentMode="alignBounds"
+    android:background="?attr/background_color"
+    android:columnCount="4"
+    android:orientation="horizontal"
+    android:rowCount="5"
+    android:useDefaultMargins="false">
+
+    <FrameLayout android:id="@+id/squareCell_0_0" style="@style/SquareKeypadCell"><Button android:id="@+id/squareClearButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_clear_color" android:onClick="clearButton" android:text="@string/clear" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_0_1" style="@style/SquareKeypadCell"><Button android:id="@+id/squareParenthesesButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_operator_color" android:onClick="parenthesesButton" android:text="@string/parentheses" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_0_2" style="@style/SquareKeypadCell"><Button android:id="@+id/squarePercentButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_operator_color" android:onClick="percent" android:text="@string/percent" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_0_3" style="@style/SquareKeypadCell"><Button android:id="@+id/squareDivideButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_operator_color" android:onClick="divideButton" android:text="@string/divide" /></FrameLayout>
+
+    <FrameLayout android:id="@+id/squareCell_1_0" style="@style/SquareKeypadCell"><Button android:id="@+id/squareSevenButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/seven" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_1_1" style="@style/SquareKeypadCell"><Button android:id="@+id/squareEightButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/eight" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_1_2" style="@style/SquareKeypadCell"><Button android:id="@+id/squareNineButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/nine" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_1_3" style="@style/SquareKeypadCell"><Button android:id="@+id/squareMultiplyButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_operator_color" android:onClick="multiplyButton" android:text="@string/multiply" /></FrameLayout>
+
+    <FrameLayout android:id="@+id/squareCell_2_0" style="@style/SquareKeypadCell"><Button android:id="@+id/squareFourButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/four" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_2_1" style="@style/SquareKeypadCell"><Button android:id="@+id/squareFiveButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/five" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_2_2" style="@style/SquareKeypadCell"><Button android:id="@+id/squareSixButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/six" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_2_3" style="@style/SquareKeypadCell"><Button android:id="@+id/squareSubtractButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_operator_color" android:onClick="subtractButton" android:text="@string/subtract" /></FrameLayout>
+
+    <FrameLayout android:id="@+id/squareCell_3_0" style="@style/SquareKeypadCell"><Button android:id="@+id/squareOneButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/one" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_3_1" style="@style/SquareKeypadCell"><Button android:id="@+id/squareTwoButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/two" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_3_2" style="@style/SquareKeypadCell"><Button android:id="@+id/squareThreeButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/three" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_3_3" style="@style/SquareKeypadCell"><Button android:id="@+id/squareAddButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_operator_color" android:onClick="addButton" android:text="@string/add" /></FrameLayout>
+
+    <FrameLayout android:id="@+id/squareCell_4_0" style="@style/SquareKeypadCell"><Button android:id="@+id/squareZeroButton" style="@style/SquareCalculatorButton" android:onClick="keyDigitPadMappingToDisplay" android:text="@string/zero" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_4_1" style="@style/SquareKeypadCell"><Button android:id="@+id/squarePointButton" style="@style/SquareCalculatorButton" android:onClick="pointButton" android:text="." /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_4_2" style="@style/SquareKeypadCell"><ImageButton android:id="@+id/squareBackspaceButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_backspace_color" android:contentDescription="@string/backspaceDesc" android:onClick="backspaceButton" android:padding="9dp" android:src="@drawable/backspace" /></FrameLayout>
+    <FrameLayout android:id="@+id/squareCell_4_3" style="@style/SquareKeypadCell"><Button android:id="@+id/squareEqualsButton" style="@style/SquareCalculatorButton" android:backgroundTint="@color/square_key_equals_color" android:onClick="equalsButton" android:text="@string/equals" /></FrameLayout>
+</GridLayout>
+
+

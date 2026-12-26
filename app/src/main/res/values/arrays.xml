@@ -86,4 +86,23 @@
         <item>1000</item> <!-- Infinity -->
     </string-array>
 
+    <!-- Voice speech rate presets (0..5 -> 0.6x..2.0x) -->
+    <string-array name="voice_speech_rate_entries">
+        <item>0.6x</item>
+        <item>0.8x</item>
+        <item>1.0x</item>
+        <item>1.25x</item>
+        <item>1.5x</item>
+        <item>2.0x</item>
+    </string-array>
+
+    <string-array name="voice_speech_rate_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+    </string-array>
+
 </resources>

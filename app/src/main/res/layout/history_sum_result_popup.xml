@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="220dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/history_action_bubble_background"
+    android:elevation="10dp"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:id="@+id/history_sum_result_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="?attr/text_second_color"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/history_sum_result_value"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="end"
+        android:includeFontPadding="false"
+        android:maxLines="3"
+        android:textAlignment="viewEnd"
+        android:textColor="?attr/text_color"
+        android:textSize="@dimen/history_item_text_size" />
+
+    <TextView
+        android:id="@+id/history_sum_result_close"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="10dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:text="@string/history_sum_close"
+        android:textColor="?attr/text_color"
+        android:textSize="14sp" />
+</LinearLayout>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="168dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/history_action_bubble_background"
+    android:elevation="10dp"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <TextView
+        android:id="@+id/history_note_action_edit"
+        style="@style/HistoryActionButton"
+        android:text="@string/history_note_action_edit" />
+
+    <TextView
+        android:id="@+id/history_note_action_delete"
+        style="@style/HistoryActionButton"
+        android:text="@string/history_note_action_delete" />
+</LinearLayout>

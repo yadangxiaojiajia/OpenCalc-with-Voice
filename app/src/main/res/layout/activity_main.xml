@@ -5,133 +5,113 @@
     android:id="@+id/mainConstraintLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:animateLayoutChanges="true"
     tools:context=".activities.MainActivity">
 
-    <View
-        android:id="@+id/top_background"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:background="?attr/foreground_color"
-        app:layout_constraintBottom_toTopOf="@+id/inputHorizontalScrollView"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
 
-    <HorizontalScrollView
-        android:id="@+id/inputHorizontalScrollView"
+    <!--
+        上方紫色区域：历史记录区（上，常驻可滚动） + 实时计算区（下，计算过程与结果同行内联显示）
+    -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/historyCalcPanel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:background="?attr/foreground_color"
-        android:overScrollMode="never"
-        android:scrollbars="none"
-        app:layout_constraintBottom_toTopOf="@+id/guideline1"
-        app:layout_constraintTop_toBottomOf="@+id/menuButton">
+        android:background="@drawable/display_background"
+        app:layout_constraintBottom_toTopOf="@+id/constraintLayout2"
+        app:layout_constraintTop_toTopOf="parent">
 
-        <EditText
-            android:id="@+id/input"
-            style="@style/RobotoFontCondensedMedium"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="right"
-            android:autofillHints="false"
-            android:background="?attr/foreground_color"
-            android:inputType="textNoSuggestions"
-            android:maxLength="10000"
-            android:paddingHorizontal="10dp"
-            android:singleLine="true"
-            android:text=""
-            android:textAlignment="textEnd"
-            android:textColor="?attr/text_color"
-            android:textSize="55sp"
-            tools:ignore="RtlCompat" />
-
-    </HorizontalScrollView>
-
-    <!-- <EditText
-        android:id="@+id/resultDisplay"
-        style="@style/RobotoFontCondensedMedium"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:scrollHorizontally="true"
-        android:clickable="false"
-        android:cursorVisible="false"
-        android:focusable="false"
-        android:singleLine="true"
-        android:background="?attr/foreground_color"
-        android:inputType="textNoSuggestions"
-        android:text=""
-        android:textColor="?attr/text_second_color"
-        android:layout_weight="1"
-        android:textAlignment="textEnd"
-        android:textSize="35sp"
-        android:paddingHorizontal="10dp"
-        android:paddingBottom="4dp"
-        app:layout_constraintBottom_toTopOf="@+id/guideline2"
-        app:layout_constraintTop_toTopOf="@+id/guideline1" /> -->
-
-    <HorizontalScrollView
-        android:id="@+id/resultDisplayHorizontalScrollView"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:background="?attr/foreground_color"
-        android:fillViewport="true"
-        android:overScrollMode="never"
-        android:scrollbars="none"
-        app:layout_constraintBottom_toTopOf="@+id/guideline2"
-        app:layout_constraintTop_toTopOf="@+id/guideline1">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:gravity="end"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/resultDisplay"
-                style="@style/RobotoFontCondensedMedium"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="?attr/foreground_color"
-                android:paddingHorizontal="10dp"
-                android:paddingBottom="4dp"
-                android:scrollHorizontally="true"
-                android:singleLine="true"
-                android:text=""
-                android:textAlignment="textEnd"
-                android:textColor="?attr/text_second_color"
-                android:textIsSelectable="true"
-                android:textSize="35sp" />
-
-        </LinearLayout>
-
-    </HorizontalScrollView>
-
-    <com.sothree.slidinguppanel.SlidingUpPanelLayout
-        android:id="@+id/sliding_layout"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:gravity="top"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/resultDisplayHorizontalScrollView"
-        app:umanoPanelHeight="41dp"
-        app:umanoScrollableView="@id/history_recylcle_view"
-        app:umanoShadowHeight="0dp"
-        tools:ignore="MissingConstraints">
-
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/constraintLayout2"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/history_recylcle_view"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            tools:context=".activities.MainActivity">
+            android:layout_height="0dp"
+            android:layout_marginBottom="2dp"
+            android:background="?attr/foreground_color"
+            android:clipToPadding="false"
+            android:paddingTop="4dp"
+            app:layout_constraintBottom_toTopOf="@+id/displayScrollView"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/no_history_text"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:background="?attr/foreground_color"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="@string/no_history_available"
+            android:textColor="?attr/text_color"
+            android:textSize="@dimen/history_text_size"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@+id/displayScrollView"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- 实时计算区：计算过程与结果同一行，放不下自动换行；字体/字号与按键数字一致 -->
+        <com.darkempire78.opencalculator.widget.MaxHeightScrollView
+            android:id="@+id/displayScrollView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/foreground_color"
+            android:fillViewport="false"
+            android:minHeight="56dp"
+            android:overScrollMode="never"
+            android:paddingStart="64dp"
+            android:paddingEnd="10dp"
+            android:scrollbars="none"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="bottom"
+                android:orientation="vertical">
+
+                <com.darkempire78.opencalculator.widget.InlineResultEditText
+                    android:id="@+id/inlineInput"
+                    style="@style/RobotoFontCondensedMedium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="false"
+                    android:background="@null"
+                    android:gravity="end"
+                    android:inputType="textNoSuggestions|textMultiLine"
+                    android:maxLength="10000"
+                    android:overScrollMode="never"
+                    android:paddingHorizontal="0dp"
+                    android:paddingVertical="4dp"
+                    android:scrollbars="none"
+                    android:singleLine="false"
+                    android:text=""
+                    android:textAlignment="viewEnd"
+                    android:textColor="?attr/text_color"
+                    android:textSize="28sp"
+                    tools:ignore="RtlCompat" />
+
+            </LinearLayout>
+
+        </com.darkempire78.opencalculator.widget.MaxHeightScrollView>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- 底部：计算区（按键区），高度由 KeypadHeightPolicy 动态设置 -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/constraintLayout2"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:context=".activities.MainActivity">
 
             <TableLayout
                 android:id="@+id/tableLayout"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:paddingHorizontal="8dp"
-                android:paddingTop="12dp"
+                android:paddingTop="0dp"
                 android:paddingBottom="0dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
@@ -140,6 +120,7 @@
                     android:id="@+id/scientistModeRow1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
                     android:layout_marginBottom="1dp"
                     android:layout_weight="0">
 
@@ -350,6 +331,7 @@
                     <Button
                         android:id="@+id/clearButton"
                         style="@style/CalculatorButton"
+                        android:layout_marginTop="7dp"
                         android:contentDescription="@string/clearDesc"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -609,104 +591,21 @@
                 </TableRow>
             </TableLayout>
 
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/constraintLayout3"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/display_background"
-            tools:context=".activities.MainActivity">
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/history_recylcle_view"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginBottom="32dp"
-                android:background="?attr/history_background_color"
-                app:layout_constraintBottom_toTopOf="@+id/sliding_layout_button"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                android:id="@+id/no_history_text"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:text="@string/no_history_available"
-                android:textSize="18sp"
-                android:textColor="?attr/text_color"
-                android:visibility="gone"
-                android:gravity="center"
-                android:layout_marginBottom="32dp"
-                android:background="?attr/history_background_color"
-                app:layout_constraintBottom_toTopOf="@+id/sliding_layout_button"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"/>
-
-            <View
-                android:id="@+id/history_sliding_layout_button"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/history_recylcle_view"/>
-
-            <View
-                android:id="@+id/sliding_layout_button"
-                android:layout_width="30dp"
-                android:layout_height="4dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="15dp"
-                android:background="?attr/text_color"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                tools:ignore="MissingConstraints" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
 
 
-    </com.sothree.slidinguppanel.SlidingUpPanelLayout>
-
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guideline1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.18" />
-
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guideline2"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.26" />
-
-    <!--<View
-        android:id="@+id/separator"
-        android:layout_width="wrap_content"
-        android:layout_height="1dp"
-        android:background="?attr/separator_color"
-        app:layout_constraintTop_toTopOf="@+id/sliding_layout"
-        tools:ignore="MissingConstraints" />-->
-
-    <ImageButton
-        android:id="@+id/menuButton"
-        style="@style/RobotoFontCondensedLight"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:background="@drawable/ic_baseline_more_vert_24"
-        android:onClick="openAppMenu"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/ic_baseline_more_vert_24" />
-
+    <include
+        android:id="@+id/squareKeypadLayout"
+        layout="@layout/square_keypad"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/constraintLayout2"
+        app:layout_constraintEnd_toEndOf="@+id/constraintLayout2"
+        app:layout_constraintStart_toStartOf="@+id/constraintLayout2"
+        app:layout_constraintTop_toTopOf="@+id/constraintLayout2" />
     <TextView
         android:id="@+id/degreeTextView"
         style="@style/RobotoFontCondensedMedium"
@@ -721,4 +620,90 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- 可向下展开的历史记录区域；由下拉手势直接控制高度 -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/fullscreenHistoryOverlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="?attr/foreground_color"
+        android:clickable="true"
+        android:elevation="16dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/fullscreenHistoryRecyclerView"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="?attr/foreground_color"
+            android:clipToPadding="false"
+            android:paddingTop="4dp"
+            android:paddingBottom="2dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/fullscreenNoHistoryText"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="?attr/foreground_color"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="@string/no_history_available"
+            android:textColor="?attr/text_color"
+            android:textSize="@dimen/history_text_size"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+    <!-- 顶层悬浮操作球：从左到右依次为语音播报、菜单 -->
+    <LinearLayout
+        android:id="@+id/topActionBubbles"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="8dp"
+        android:background="@android:color/transparent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/voiceFab"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/history_fab_background"
+            android:contentDescription="@string/voice_toggle_desc"
+            android:elevation="24dp"
+            android:outlineProvider="none"
+            android:padding="9dp"
+            android:translationZ="24dp"
+            app:srcCompat="@drawable/ic_voice_volume"
+            app:tint="?attr/text_color" />
+
+        <ImageButton
+            android:id="@+id/menuButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/history_fab_background"
+            android:contentDescription="@string/menu_settings"
+            android:elevation="24dp"
+            android:outlineProvider="none"
+            android:onClick="openSettings"
+            android:padding="9dp"
+            android:translationZ="24dp"
+            app:srcCompat="@drawable/ic_baseline_more_vert_24"
+            app:tint="?attr/text_color" />
+    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

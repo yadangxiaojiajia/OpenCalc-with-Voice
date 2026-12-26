@@ -43,8 +43,8 @@
     <string name="settings_category_formatting">格式化</string>
     <string name="settings_general_split_parenthesis_button_desc">去掉“AC\"按钮将圆括号按钮分割为两个按钮</string>
     <string name="settings_formatting_scientific_notation_desc">将所有结果转换成科学计数</string>
-    <string name="settings_advanced_long_click_copy_desc">长按复制项目文本而不是选中它</string>
-    <string name="settings_advanced_long_click_copy">长按复制值</string>
+    <string name="settings_advanced_long_click_copy_desc">长按历史记录，将其运算结果推送到实时计算区</string>
+    <string name="settings_advanced_long_click_copy">长按推送结果</string>
     <string name="settings_general_add_modulo">添加数模计算按钮</string>
     <string name="settings_formatting_scientific_notation">以科学计数法显示值</string>
     <string name="require_real_number">需要实数</string>
@@ -80,10 +80,57 @@
     <string name="about_dialog_donation_title">支持我们</string>
     <string name="about_dialog_donation_close">关闭</string>
     <string name="no_history_available">没有历史记录</string>
+    <string name="history_title">历史记录</string>
+    <string name="history_expand_desc">展开全屏历史记录</string>
+    <string name="history_close_desc">关闭历史记录</string>
     <string name="settings_general_scientific_mode_deactivate_desc">停用科学计算模式</string>
     <string name="settings_general_scientific_mode_hide_desc">隐藏科学计算模式</string>
     <string name="show_on_lock_screen">在锁屏上显示</string>
     <string name="keep_the_calculator_visible_on_your_lock_screen_for_quick_and_easy_access_disable_to_hide_it_when_your_screen_is_locked">在锁屏上保持计算器可见以快捷访问。停用会在屏幕锁定时隐藏计算器。</string>
     <string name="settings_general_backspace">将回退键移到左边</string>
     <string name="settings_general_backspace_desc">竖屏模式下将回退按钮移到最左边。“0”和“.\"移到右边。</string>
+
+    <!-- Voice (local PCM clips, no online/system TTS) -->
+    <string name="settings_category_voice">语音</string>
+    <string name="settings_voice_enabled">语音播报</string>
+    <string name="settings_voice_enabled_desc">使用内置离线语音片段播报数字、结果、错误和清空操作</string>
+    <string name="settings_voice_key_press">按键报数</string>
+    <string name="settings_voice_key_press_desc">按下数字键时读出该数字</string>
+    <string name="settings_voice_speech_rate">语速</string>
+    <string name="settings_voice_speech_rate_desc">所有语音播报使用的语速</string>
+    <string name="settings_voice_preview">试听</string>
+    <string name="settings_voice_preview_desc">使用当前语速试听 1+1=2</string>
+    <!-- History row action bubble -->
+    <string name="history_action_insert_note">插入备注</string>
+    <string name="history_action_segment_sum">分段求和</string>
+    <string name="history_action_all_sum">全部历史之和</string>
+    <string name="history_action_copy_row">复制该行</string>
+    <string name="history_action_copy_all">复制（全部）</string>
+    <string name="history_action_delete_row">删除该行</string>
+    <string name="history_action_clear_all">清空</string>
+    <!-- History notes, sums and clear confirmations -->
+    <string name="history_note_dialog_title">添加备注</string>
+    <string name="history_note_hint">请输入备注</string>
+    <string name="history_note_empty_error">备注不能为空</string>
+    <string name="history_sum_segment_title">分段求和</string>
+    <string name="history_sum_all_title">全部历史之和</string>
+    <string name="history_sum_close">关闭</string>
+    <string name="clear_history_confirm_title">清空全部历史</string>
+    <string name="clear_history_confirm_message_1">确定清空全部历史记录和备注吗？</string>
+    <string name="clear_history_confirm_message_2">此操作不可恢复，请再次确认清空。</string>
+    <string name="copied_history_all">已复制全部历史</string>
+    <string name="copied_history_row">已复制该行历史</string>
+    <string name="history_time_today">今天</string>
+    <string name="history_time_yesterday">昨天</string>
+    <string name="history_note_action_edit">编辑</string>
+    <string name="history_note_action_delete">删除</string>
+    <string name="history_note_edit_dialog_title">编辑备注</string>
+    <string name="settings_formatting_digit_grouping">数字分隔符</string>
+    <string name="settings_formatting_digit_grouping_desc">在显示数字时插入千位分隔符</string>
+    <string name="voice_toggle_desc">语音播报</string>
+    <string name="settings_category_about">关于</string>
+    <string name="settings_about_app">关于应用</string>
+    <string name="settings_general_layout">布局</string>
+    <string name="settings_general_layout_native">安卓原生布局</string>
+    <string name="settings_general_layout_square">方块布局</string>
 </resources>

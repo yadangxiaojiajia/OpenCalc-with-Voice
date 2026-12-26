@@ -116,8 +116,8 @@
     <string name="settings_delete_history_element_on_swipe">Allow selective history deletion</string>
     <string name="settings_delete_history_element_on_swipe_desc">Delete specific history element on swipe</string>
 
-    <string name="settings_advanced_long_click_copy">Long press to copy value</string>
-    <string name="settings_advanced_long_click_copy_desc">Long press copies the text of the item instead of selecting it</string>
+    <string name="settings_advanced_long_click_copy">Long press to push result</string>
+    <string name="settings_advanced_long_click_copy_desc">Long press a history row to send its result to the calculation area</string>
 
     <string name="settings_advanced_prevent_sleep">Keep device awake</string>
     <string name="settings_advanced_prevent_sleep_desc">Prevent device from sleeping while the app is in the foreground</string>
@@ -172,6 +172,53 @@
     <string name="settings_general_backspace">Move Backspace to Left</string>
     <string name="settings_general_backspace_desc">Move the backspace button to far left in portrait mode. Zero and decimal slide to right.</string>
     <string name="no_history_available">No History Available</string>
+    <string name="history_title">History</string>
+    <string name="history_expand_desc">Open full-screen history</string>
+    <string name="history_close_desc">Close history</string>
     <string name="show_on_lock_screen">Show on Lock Screen</string>
     <string name="keep_the_calculator_visible_on_your_lock_screen_for_quick_and_easy_access_disable_to_hide_it_when_your_screen_is_locked">Keep the calculator visible on your lock screen for quick and easy access. Disable to hide it when your screen is locked.</string>
+
+    <!-- Voice (local PCM clips, no online/system TTS) -->
+    <string name="settings_category_voice">Voice</string>
+    <string name="settings_voice_enabled">Voice feedback</string>
+    <string name="settings_voice_enabled_desc">Speak numbers, results, errors and clear actions with built-in offline voice clips</string>
+    <string name="settings_voice_key_press">Speak number keys</string>
+    <string name="settings_voice_key_press_desc">Read each digit aloud when a number key is pressed</string>
+    <string name="settings_voice_speech_rate">Speech rate</string>
+    <string name="settings_voice_speech_rate_desc">Playback speed used for all voice feedback</string>
+    <string name="settings_voice_preview">Preview voice</string>
+    <string name="settings_voice_preview_desc">Use the current speech rate to preview 1+1=2</string>
+    <!-- History row action bubble -->
+    <string name="history_action_insert_note">Insert note</string>
+    <string name="history_action_segment_sum">Sum segment</string>
+    <string name="history_action_all_sum">Sum all history</string>
+    <string name="history_action_copy_row">Copy this row</string>
+    <string name="history_action_copy_all">Copy all</string>
+    <string name="history_action_delete_row">Delete row</string>
+    <string name="history_action_clear_all">Clear all</string>
+    <!-- History notes, sums and clear confirmations -->
+    <string name="history_note_dialog_title">Add note</string>
+    <string name="history_note_hint">Enter note</string>
+    <string name="history_note_empty_error">Note cannot be empty</string>
+    <string name="history_sum_segment_title">Segment sum</string>
+    <string name="history_sum_all_title">All history sum</string>
+    <string name="history_sum_close">Close</string>
+    <string name="clear_history_confirm_title">Clear all history</string>
+    <string name="clear_history_confirm_message_1">Clear all history records and notes?</string>
+    <string name="clear_history_confirm_message_2">This action cannot be undone. Confirm clearing again?</string>
+    <string name="copied_history_all">Copied all history</string>
+    <string name="copied_history_row">Copied history row</string>
+    <string name="history_time_today">Today</string>
+    <string name="history_time_yesterday">Yesterday</string>
+    <string name="history_note_action_edit">Edit</string>
+    <string name="history_note_action_delete">Delete</string>
+    <string name="history_note_edit_dialog_title">Edit note</string>
+    <string name="settings_formatting_digit_grouping">Number grouping separator</string>
+    <string name="settings_formatting_digit_grouping_desc">Insert thousands separators in displayed numbers</string>
+    <string name="voice_toggle_desc">Voice feedback</string>
+    <string name="settings_category_about">ABOUT</string>
+    <string name="settings_about_app">About app</string>
+    <string name="settings_general_layout">Layout</string>
+    <string name="settings_general_layout_native">Native layout</string>
+    <string name="settings_general_layout_square">Square layout</string>
 </resources>

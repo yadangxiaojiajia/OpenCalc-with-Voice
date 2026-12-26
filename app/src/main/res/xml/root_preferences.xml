@@ -25,14 +25,6 @@
             app:summary="APP THEME"
             app:icon="@drawable/theme" />
 
-        <Preference
-            android:id="@+id/settings_select_numbering_system"
-            app:key="darkempire78.opencalculator.NUMBERING_SYSTEM"
-            app:selectable="true"
-            app:enabled="true"
-            app:title="Numbering System"
-            app:summary="APP THEME"
-            app:icon="@drawable/numbering_system" />
 
         <SwitchPreferenceCompat
             app:key="darkempire78.opencalculator.KEY_VIBRATION_STATUS"
@@ -84,6 +76,13 @@
             app:defaultValue="true"
             app:widgetLayout="@drawable/material_switch" />
 
+        <Preference
+            app:key="darkempire78.opencalculator.KEYPAD_LAYOUT"
+            app:title="@string/settings_general_layout"
+            app:summary="@string/settings_general_layout_native"
+            app:selectable="true"
+            app:icon="@drawable/precision" />
+
         <SwitchPreferenceCompat
             app:key="darkempire78.opencalculator.KEY_SHOW_ON_LOCK_SCREEN"
             app:title="@string/show_on_lock_screen"
@@ -112,6 +111,51 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:title="@string/settings_category_voice"
+        app:color="?attr/text_color">
+
+        <SwitchPreferenceCompat
+            app:key="darkempire78.opencalculator.VOICE_ENABLED"
+            app:title="@string/settings_voice_enabled"
+            app:summary="@string/settings_voice_enabled_desc"
+            app:useSimpleSummaryProvider="true"
+            app:icon="@drawable/ic_voice_volume"
+            app:singleLineTitle="false"
+            app:defaultValue="false"
+            app:widgetLayout="@drawable/material_switch" />
+
+        <SwitchPreferenceCompat
+            app:key="darkempire78.opencalculator.VOICE_KEY_PRESS"
+            app:dependency="darkempire78.opencalculator.VOICE_ENABLED"
+            app:title="@string/settings_voice_key_press"
+            app:summary="@string/settings_voice_key_press_desc"
+            app:useSimpleSummaryProvider="true"
+            app:icon="@drawable/ic_voice_keypad"
+            app:singleLineTitle="false"
+            app:defaultValue="true"
+            app:widgetLayout="@drawable/material_switch" />
+
+        <Preference
+            app:key="darkempire78.opencalculator.VOICE_SPEECH_RATE_PRESET"
+            app:dependency="darkempire78.opencalculator.VOICE_ENABLED"
+            app:title="@string/settings_voice_speech_rate"
+            app:summary="@string/settings_voice_speech_rate_desc"
+            app:selectable="true"
+            app:singleLineTitle="false"
+            app:icon="@drawable/ic_voice_speed" />
+
+        <Preference
+            app:key="darkempire78.opencalculator.VOICE_PREVIEW"
+            app:dependency="darkempire78.opencalculator.VOICE_ENABLED"
+            app:title="@string/settings_voice_preview"
+            app:summary="@string/settings_voice_preview_desc"
+            app:selectable="true"
+            app:enabled="true"
+            app:icon="@drawable/ic_voice_preview" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:title="@string/settings_category_formatting"
         app:color="?attr/text_color">
 
@@ -134,6 +178,15 @@
             app:defaultValue="false"
             app:icon="@drawable/scientific_notation"
             app:widgetLayout="@drawable/material_switch" />
+        <SwitchPreferenceCompat
+            app:key="darkempire78.opencalculator.DIGIT_GROUPING_ENABLED"
+            app:title="@string/settings_formatting_digit_grouping"
+            app:summary="@string/settings_formatting_digit_grouping_desc"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:defaultValue="false"
+            app:icon="@drawable/numbering_system"
+            app:widgetLayout="@drawable/material_switch" />
 
     </PreferenceCategory>
 
@@ -146,7 +199,7 @@
             app:title="@string/settings_history_size"
             app:entries="@array/history_size_entries"
             app:entryValues="@array/history_size_values"
-            app:defaultValue="50"
+            app:defaultValue="-1"
             app:useSimpleSummaryProvider="true"
             app:singleLineTitle="false"
             app:icon="@drawable/history" />
@@ -167,7 +220,7 @@
             app:summary="@string/settings_auto_save_calculation_without_equal_button_desc"
             app:useSimpleSummaryProvider="true"
             app:singleLineTitle="false"
-            app:defaultValue="true"
+            app:defaultValue="false"
             app:icon="@drawable/auto"
             app:widgetLayout="@drawable/material_switch" />
 
@@ -215,4 +268,15 @@
 
     </PreferenceCategory> -->
 
+
+    <PreferenceCategory
+        app:title="@string/settings_category_about"
+        app:color="?attr/text_color">
+
+        <Preference
+            app:key="darkempire78.opencalculator.ABOUT"
+            app:title="@string/settings_about_app"
+            app:selectable="true"
+            app:icon="@drawable/info" />
+    </PreferenceCategory>
 </PreferenceScreen>

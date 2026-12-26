@@ -16,6 +16,9 @@
         android:theme="@style/AppTheme">
 
         <activity
+            android:name=".activities.SquareLayoutActivity"
+            android:exported="false" />
+        <activity
             android:name=".activities.SettingsActivity"
             android:exported="false"
             android:label="@string/title_activity_settings" />

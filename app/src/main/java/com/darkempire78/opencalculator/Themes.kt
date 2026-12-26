@@ -97,8 +97,11 @@ class Themes(private val context: Context) {
 
     fun applyDayNightOverride() {
         val preferences = MyPreferences(context)
-        if (preferences.forceDayNight != AppCompatDelegate.MODE_NIGHT_UNSPECIFIED) {
-            AppCompatDelegate.setDefaultNightMode(preferences.forceDayNight)
+        val requestedMode = preferences.forceDayNight
+        if (requestedMode != AppCompatDelegate.MODE_NIGHT_UNSPECIFIED &&
+            AppCompatDelegate.getDefaultNightMode() != requestedMode
+        ) {
+            AppCompatDelegate.setDefaultNightMode(requestedMode)
         }
     }
 
