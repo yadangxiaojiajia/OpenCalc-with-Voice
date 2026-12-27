@@ -16,11 +16,11 @@ class AboutActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAboutBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        // Themes
+        // 在 inflate 之前应用日夜模式，避免主题切换重建时 ?attr/ 解析失败
         val themes = Themes(this)
         themes.applyDayNightOverride()
+        super.onCreate(savedInstanceState)
+
         setTheme(themes.getTheme())
 
         // Change the status bar color

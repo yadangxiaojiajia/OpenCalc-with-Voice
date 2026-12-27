@@ -33,6 +33,7 @@ class Themes(private val context: Context) {
         fun openDialogThemeSelector(context: Context) {
 
             val preferences = MyPreferences(context)
+            val previousTheme = preferences.theme
 
             val builder = MaterialAlertDialogBuilder(context)
             builder.background = ContextCompat.getDrawable(context, R.drawable.rounded)
@@ -83,7 +84,12 @@ class Themes(private val context: Context) {
                     }
                 }
                 dialog.dismiss()
-                reloadActivity(context)
+                // 日夜模式变化由 setDefaultNightMode 触发系统级 relaunch，同时刷新设置页与后台主界面，
+                // 不再手动重启造成“手动重启 + 系统 relaunch”双重创建与动画叠加
+                val dayNightApplied = Themes(context).applyDayNightOverride()
+                if (!dayNightApplied && preferences.theme != previousTheme) {
+                    reloadActivity(context)
+                }
             }
             val dialog = builder.create()
             dialog.show()
@@ -92,17 +98,21 @@ class Themes(private val context: Context) {
         private fun reloadActivity(context: Context) {
             (context as Activity).finish()
             startActivity(context, context.intent, null)
+            context.overridePendingTransition(0, 0)
         }
     }
 
-    fun applyDayNightOverride() {
+    /** 应用日夜模式；返回 true 表示模式发生变化并已触发系统重建。 */
+    fun applyDayNightOverride(): Boolean {
         val preferences = MyPreferences(context)
         val requestedMode = preferences.forceDayNight
         if (requestedMode != AppCompatDelegate.MODE_NIGHT_UNSPECIFIED &&
             AppCompatDelegate.getDefaultNightMode() != requestedMode
         ) {
             AppCompatDelegate.setDefaultNightMode(requestedMode)
+            return true
         }
+        return false
     }
 
     fun getTheme(): Int {

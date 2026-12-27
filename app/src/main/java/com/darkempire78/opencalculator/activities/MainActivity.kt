@@ -148,6 +148,8 @@ class MainActivity : AppCompatActivity() {
     private var keypadPreDrawListener: ViewTreeObserver.OnPreDrawListener? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 在 inflate 之前应用日夜模式，避免主题切换重建时 ?attr/ 解析失败导致控件闪烁
+        Themes(this).applyDayNightOverride()
         super.onCreate(savedInstanceState)
 
         //keeping screen on
@@ -158,10 +160,7 @@ class MainActivity : AppCompatActivity() {
 
         // Themes
         val themes = Themes(this)
-        themes.applyDayNightOverride()
         setTheme(themes.getTheme())
-
-
         currentTheme = themes.getTheme()
 
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -2430,11 +2429,13 @@ class MainActivity : AppCompatActivity() {
         ensureKeypadHeightPolicyListener()
 
 
-        // Update the theme
+        // Update the theme：主题样式与当前实例不一致时无动画重建，并跳过旧实例其余初始化
         val themes = Themes(this)
         if (currentTheme != themes.getTheme()) {
-            (this as Activity).finish()
-            ContextCompat.startActivity(this, this.intent, null)
+            // 用 recreate() 而非 finish()+startActivity()，避免重建时创建新的任务栈导致画面跳变
+            recreate()
+            overridePendingTransition(0, 0)
+            return
         }
 
         if (appLanguage != Locale.getDefault()) {

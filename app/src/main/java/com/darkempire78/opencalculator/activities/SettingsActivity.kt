@@ -32,11 +32,11 @@ import java.util.Locale
 class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        // Themes
+        // 在 inflate 之前应用日夜模式，避免主题切换重建时 ?attr/ 解析失败
         val themes = Themes(this)
         themes.applyDayNightOverride()
+        super.onCreate(savedInstanceState)
+
         setTheme(themes.getTheme())
 
         // Fix view for SDK 35
@@ -79,10 +79,17 @@ class SettingsActivity : AppCompatActivity() {
             window.statusBarColor = ContextCompat.getColor(this, R.color.background_color)
         }
 
-        // back button
+        // back button（与进入设置时的无动画跳转对称，避免主题切换后返回动画叠加重建）
         findViewById<ImageView>(R.id.settings_back_button).setOnClickListener {
             finish()
+            overridePendingTransition(0, 0)
         }
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                finish()
+                overridePendingTransition(0, 0)
+            }
+        })
 
     }
 
@@ -270,6 +277,7 @@ class SettingsActivity : AppCompatActivity() {
         private fun reloadActivity(context: Context) {
             (context as Activity).finish()
             ContextCompat.startActivity(context, context.intent, null)
+            context.overridePendingTransition(0, 0)
         }
 
         @RequiresApi(Build.VERSION_CODES.TIRAMISU)
