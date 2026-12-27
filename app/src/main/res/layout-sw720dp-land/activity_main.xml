@@ -633,46 +633,40 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageButton
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/menuButton"
+            style="@style/Widget.Material3.FloatingActionButton.Surface"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginEnd="4dp"
-            android:background="@drawable/history_fab_background"
             android:contentDescription="@string/menu_settings"
-            android:elevation="24dp"
-            android:outlineProvider="none"
             android:onClick="openSettings"
-            android:padding="9dp"
-            android:translationZ="24dp"
-            app:srcCompat="@drawable/ic_baseline_more_vert_24"
-            app:tint="?attr/text_color" />
+            app:fabSize="mini"
+            app:maxImageSize="24dp"
+            app:srcCompat="@drawable/ic_fab_menu"
+            app:useCompatPadding="false" />
 
-        <ImageButton
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/voiceFab"
+            style="@style/Widget.Material3.FloatingActionButton.Surface"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginEnd="4dp"
-            android:background="@drawable/history_fab_background"
             android:contentDescription="@string/voice_toggle_desc"
-            android:elevation="24dp"
-            android:outlineProvider="none"
-            android:padding="9dp"
-            android:translationZ="24dp"
-            app:srcCompat="@drawable/ic_voice_volume"
-            app:tint="?attr/text_color" />
+            app:fabSize="mini"
+            app:maxImageSize="24dp"
+            app:srcCompat="@drawable/ic_fab_voice"
+            app:useCompatPadding="false" />
 
-        <ImageButton
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/layoutSwapFab"
+            style="@style/Widget.Material3.FloatingActionButton.Surface"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@drawable/history_fab_background"
             android:contentDescription="@string/swap_layout_desc"
-            android:elevation="24dp"
-            android:outlineProvider="none"
-            android:padding="9dp"
-            android:translationZ="24dp"
-            app:srcCompat="@drawable/ic_swap_layout"
-            app:tint="?attr/text_color" />
+            app:fabSize="mini"
+            app:maxImageSize="24dp"
+            app:srcCompat="@drawable/ic_fab_swap"
+            app:useCompatPadding="false" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
