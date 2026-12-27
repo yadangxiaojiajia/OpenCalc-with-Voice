@@ -2280,8 +2280,8 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * 应用横屏左右布局（仅横屏生效，竖屏直接返回）：
-     * - 默认（landscapeKeypadOnLeft=false）：显示栏在左、按键栏在右，气泡组在显示栏左上角，顺序 菜单/语音/互换；
-     * - 互换后（true）：按键栏在左、显示栏在右，气泡组在显示栏右上角，顺序 互换/语音/菜单。
+     * - 默认（landscapeKeypadOnLeft=false）：显示栏在左、按键栏在右，气泡组在显示栏左上角（屏幕左上），顺序 菜单/语音/互换；
+     * - 互换后（true）：按键栏在左、显示栏在右，气泡组在显示栏左上角（实时计算区左侧），顺序 互换/语音/菜单。
      * 左右位置只由该偏好决定，不随重力感应变化。
      */
     private fun applyLandscapeKeypadSide() {
@@ -2317,21 +2317,19 @@ class MainActivity : AppCompatActivity() {
         panel.layoutParams = panelLp
         keypad.layoutParams = keypadLp
 
-        // 气泡组始终放在远离按键区的那一角
+        // 气泡组统一放在显示栏左上角（实时计算区左侧）：
+        // 按键在左时显示栏在右，贴显示栏起始边；按键在右时显示栏在左，贴父容器起始边
         val density = resources.displayMetrics.density
         val edgeMargin = (8 * density).toInt()
         val bubbleLp = bubbleBar.layoutParams as ConstraintLayout.LayoutParams
-        if (keypadOnLeft) {
-            bubbleLp.startToStart = ConstraintLayout.LayoutParams.UNSET
-            bubbleLp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-            bubbleLp.marginStart = 0
-            bubbleLp.marginEnd = edgeMargin
+        bubbleLp.startToStart = if (keypadOnLeft) {
+            R.id.historyCalcPanel
         } else {
-            bubbleLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-            bubbleLp.endToEnd = ConstraintLayout.LayoutParams.UNSET
-            bubbleLp.marginStart = edgeMargin
-            bubbleLp.marginEnd = 0
+            ConstraintLayout.LayoutParams.PARENT_ID
         }
+        bubbleLp.endToEnd = ConstraintLayout.LayoutParams.UNSET
+        bubbleLp.marginStart = edgeMargin
+        bubbleLp.marginEnd = 0
         bubbleBar.layoutParams = bubbleLp
 
         // 气泡顺序：按键在右 [菜单, 语音, 互换]；按键在左 [互换, 语音, 菜单]

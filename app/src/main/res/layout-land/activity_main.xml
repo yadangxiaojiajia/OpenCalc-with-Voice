@@ -12,6 +12,7 @@
         - 显示栏（historyCalcPanel）：实时计算区（上，内联显示） + 历史记录区（下，常驻可滚动）
         - 按键栏（constraintLayout2）：4 列 8 行按键，铺满整栏高度
         默认显示栏在左、按键栏在右；点击“互换布局”气泡后左右互换。
+        三个气泡悬浮球位于显示栏左上角（实时计算区左侧）；实时计算区起始内边距预留气泡宽度，避免长文本与气泡重叠。
     -->
 
     <!-- 显示栏 -->
@@ -64,7 +65,7 @@
             android:fillViewport="false"
             android:minHeight="56dp"
             android:overScrollMode="never"
-            android:paddingStart="64dp"
+            android:paddingStart="144dp"
             android:paddingEnd="10dp"
             android:scrollbars="none"
             app:layout_constraintEnd_toEndOf="parent"
