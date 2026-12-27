@@ -202,12 +202,15 @@ class MainActivity : AppCompatActivity() {
         binding.pointButton.setImageResource(if (decimalSeparatorSymbol == ",") R.drawable.comma else R.drawable.dot)
 
         // Set history
+        // 竖屏：历史从底部向上堆叠（贴近实时计算区）；横屏：历史从顶部向下堆叠（实时计算区在顶部，历史紧接其下向下排列）
+        val stackHistoryFromEnd =
+            resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
         historyLayoutMgr = LinearLayoutManager(
             this,
             LinearLayoutManager.VERTICAL,
             false
         ).apply {
-            stackFromEnd = true
+            stackFromEnd = stackHistoryFromEnd
         }
         binding.historyRecylcleView.layoutManager = historyLayoutMgr
         historyAdapter = HistoryAdapter(
@@ -232,7 +235,7 @@ class MainActivity : AppCompatActivity() {
                 LinearLayoutManager.VERTICAL,
                 false
             ).apply {
-                stackFromEnd = true
+                stackFromEnd = stackHistoryFromEnd
             }
             recyclerView.adapter = historyAdapter
         }
