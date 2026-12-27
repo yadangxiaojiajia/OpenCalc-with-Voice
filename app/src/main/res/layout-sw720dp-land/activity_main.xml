@@ -9,7 +9,7 @@
 
     <!--
         横屏两栏布局：
-        - 显示栏（historyCalcPanel）：历史记录区（上，常驻可滚动） + 实时计算区（下，内联显示）
+        - 显示栏（historyCalcPanel）：实时计算区（上，内联显示） + 历史记录区（下，常驻可滚动）
         - 按键栏（constraintLayout2）：4 列 8 行按键，铺满整栏高度
         默认显示栏在左、按键栏在右；点击“互换布局”气泡后左右互换。
     -->
@@ -29,14 +29,14 @@
             android:id="@+id/history_recylcle_view"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginBottom="2dp"
+            android:layout_marginTop="2dp"
             android:background="?attr/foreground_color"
             android:clipToPadding="false"
             android:paddingTop="4dp"
-            app:layout_constraintBottom_toTopOf="@+id/displayScrollView"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@+id/displayScrollView" />
 
         <TextView
             android:id="@+id/no_history_text"
@@ -49,16 +49,17 @@
             android:textColor="?attr/text_color"
             android:textSize="@dimen/history_text_size"
             android:visibility="gone"
-            app:layout_constraintBottom_toTopOf="@+id/displayScrollView"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@+id/displayScrollView" />
 
-        <!-- 实时计算区：计算过程与结果同一行，放不下自动换行；最大约 3 行后内部滚动 -->
+        <!-- 实时计算区（横屏置于显示栏顶部）：计算过程与结果同一行，放不下自动换行；最大约 3 行后内部滚动 -->
         <com.darkempire78.opencalculator.widget.MaxHeightScrollView
             android:id="@+id/displayScrollView"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:background="?attr/foreground_color"
             android:fillViewport="false"
             android:minHeight="56dp"
@@ -66,9 +67,9 @@
             android:paddingStart="64dp"
             android:paddingEnd="10dp"
             android:scrollbars="none"
-            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent">
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -106,14 +107,14 @@
             style="@style/RobotoFontCondensedMedium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp"
             android:text=""
             android:textColor="?attr/text_third_color"
             android:textSize="20sp"
             android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintStart_toStartOf="parent" />
 
         <!-- 可下拉展开的全屏历史记录区域：仅覆盖显示栏，不遮挡按键栏 -->
         <androidx.constraintlayout.widget.ConstraintLayout
