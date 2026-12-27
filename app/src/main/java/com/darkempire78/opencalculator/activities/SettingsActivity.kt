@@ -3,15 +3,11 @@ package com.darkempire78.opencalculator.activities
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.View
 import android.widget.ImageView
 import android.widget.RadioButton
 import android.widget.RadioGroup
-import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -27,7 +23,6 @@ import com.darkempire78.opencalculator.util.NumberSpeaker
 import com.darkempire78.opencalculator.util.ScientificMode
 import com.darkempire78.opencalculator.util.SpeechRatePreference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.util.Locale
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -110,24 +105,6 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.root_preferences, rootKey)
-
-            val appLanguagePreference = findPreference<Preference>("darkempire78.opencalculator.APP_LANGUAGE")
-
-            // remove the app language button if you are using an Android version lower than v33 (Android 13)
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                appLanguagePreference?.isVisible = false
-            } else {
-                // Display the current selected language
-                appLanguagePreference?.summary = Locale.getDefault().displayLanguage
-            }
-
-            // Select app language button
-            appLanguagePreference?.setOnPreferenceClickListener {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    launchChangeAppLanguageIntent()
-                }
-                true
-            }
 
             // Theme button
             val appThemePreference = findPreference<Preference>("darkempire78.opencalculator.APP_THEME_SELECTOR")
@@ -280,24 +257,6 @@ class SettingsActivity : AppCompatActivity() {
             context.overridePendingTransition(0, 0)
         }
 
-        @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-        fun launchChangeAppLanguageIntent() {
-            try {
-                Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
-                    data = Uri.fromParts("package", requireContext().packageName, null)
-                    startActivity(this)
-                }
-            } catch (e: Exception) {
-                try {
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.fromParts("package", requireContext().packageName, null)
-                        startActivity(this)
-                    }
-                } catch (e: Exception) {
-                    println(e)
-                }
-            }
-        }
         private fun openDialogScientificModeSelector(context: Context) {
 
             val preferences = MyPreferences(context)

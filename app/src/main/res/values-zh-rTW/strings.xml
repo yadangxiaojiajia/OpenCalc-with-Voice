@@ -43,7 +43,6 @@
     <string name="about_made_in_france">在法國用 ❤️ 製造</string>
     <string name="settings_formatting_precision">小數位準確性</string>
     <string name="about_other_privacy_policy">隱私政策</string>
-    <string name="settings_general_language">語言</string>
     <string name="settings_delete_history_element_on_swipe">允許選擇性歷史記錄刪除</string>
     <string name="copied_history_calculation">已複製歷史計算</string>
     <string name="require_real_number">需要實數</string>

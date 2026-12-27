@@ -85,7 +85,6 @@ import java.util.UUID
 import kotlin.math.abs
 
 
-var appLanguage: Locale = Locale.getDefault()
 var currentTheme: Int = 0
 
 class MainActivity : AppCompatActivity() {
@@ -1091,7 +1090,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateVoiceFabState() {
-        binding.voiceFab?.alpha = if (MyPreferences(this).voiceEnabled) 1f else 0.55f
+        val enabled = MyPreferences(this).voiceEnabled
+        binding.voiceFab?.apply {
+            alpha = 1f
+            setImageResource(if (enabled) R.drawable.ic_fab_voice else R.drawable.ic_fab_voice_off)
+        }
     }
 
     private fun toggleVoiceFromFab() {
@@ -2438,15 +2441,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (appLanguage != Locale.getDefault()) {
-            appLanguage = Locale.getDefault()
-            // Clear inputs to avoid conflicts with decimal & grouping separators
-            inputField.setText("")
-            applyResultText("")
-        } else {
-            updateResultDisplay()
-            updateInputDisplay()
-        }
+        updateResultDisplay()
+        updateInputDisplay()
 
         // Split the parentheses button (if option is enabled)
         if (MyPreferences(this).splitParenthesisButton) {
