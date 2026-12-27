@@ -8,8 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.view.ViewAnimationUtils
-import android.view.animation.PathInterpolator
 import android.widget.ImageView
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -30,15 +28,8 @@ import com.darkempire78.opencalculator.util.ScientificMode
 import com.darkempire78.opencalculator.util.SpeechRatePreference
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Locale
-import kotlin.math.hypot
-import kotlin.math.max
 
 class SettingsActivity : AppCompatActivity() {
-    companion object {
-        const val EXTRA_REVEAL_CENTER_X = "reveal_center_x"
-        const val EXTRA_REVEAL_CENTER_Y = "reveal_center_y"
-    }
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,46 +56,21 @@ class SettingsActivity : AppCompatActivity() {
 
         setContentView(R.layout.settings_activity)
 
+        // 异步提交偏好 Fragment，避免 onCreate 同步 inflate 全部设置项阻塞首帧
         if (savedInstanceState == null) {
             supportFragmentManager
                     .beginTransaction()
                     .replace(R.id.settings, SettingsFragment())
-                    .commitNow()
+                    .commit()
         }
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        val root = findViewById<View>(R.id.settingsRoot)
-        val revealCenterX = intent.getIntExtra(EXTRA_REVEAL_CENTER_X, -1)
-        val revealCenterY = intent.getIntExtra(EXTRA_REVEAL_CENTER_Y, -1)
-        if (savedInstanceState == null && revealCenterX >= 0 && revealCenterY >= 0) {
-            root.visibility = View.INVISIBLE
-            root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-                override fun onPreDraw(): Boolean {
-                    if (root.width == 0 || root.height == 0) return true
-                    root.viewTreeObserver.removeOnPreDrawListener(this)
-                    val rootLocation = IntArray(2)
-                    root.getLocationOnScreen(rootLocation)
-                    val centerX = (revealCenterX - rootLocation[0]).coerceIn(0, root.width)
-                    val centerY = (revealCenterY - rootLocation[1]).coerceIn(0, root.height)
-                    val radius = hypot(
-                        max(centerX, root.width - centerX).toDouble(),
-                        max(centerY, root.height - centerY).toDouble()
-                    ).toFloat()
-                    val reveal = ViewAnimationUtils.createCircularReveal(
-                        root,
-                        centerX,
-                        centerY,
-                        0f,
-                        radius
-                    ).apply {
-                        duration = 320L
-                        interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
-                    }
-                    root.visibility = View.VISIBLE
-                    reveal.start()
-                    return true
-                }
-            })
+        // 轻量淡入替代 320ms 全屏圆形揭示，减少从主界面跳转的等待感
+        if (savedInstanceState == null) {
+            findViewById<View>(R.id.settingsRoot).apply {
+                alpha = 0f
+                animate().alpha(1f).setDuration(120L).start()
+            }
         }
         // Change the status bar color
         if (MyPreferences(this).theme == 1) { // Amoled theme
@@ -124,6 +90,16 @@ class SettingsActivity : AppCompatActivity() {
 
         private var previewSpeaker: LocalVoiceSpeaker? = null
         private var speechRatePreference: Preference? = null
+
+        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+            super.onViewCreated(view, savedInstanceState)
+            // 去掉外层 NestedScrollView 后，由偏好列表自身滚动并保留底部留白
+            val bottomPadding = resources.getDimensionPixelSize(R.dimen.settings_list_bottom_padding)
+            view.findViewById<androidx.recyclerview.widget.RecyclerView>(android.R.id.list)?.apply {
+                setPadding(paddingLeft, paddingTop, paddingRight, bottomPadding)
+                clipToPadding = false
+            }
+        }
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.root_preferences, rootKey)

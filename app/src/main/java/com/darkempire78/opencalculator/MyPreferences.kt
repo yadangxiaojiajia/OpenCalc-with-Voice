@@ -57,6 +57,8 @@ class MyPreferences(context: Context) {
         set(value) = preferences.edit().putBoolean(KEY_RADIANS_INSTEAD_OF_DEGREES_BY_DEFAULT, value).apply()
     private var history = preferences.getString(KEY_HISTORY, null)
         set(value) = preferences.edit().putString(KEY_HISTORY, value).apply()
+    val historyRaw: String?
+        get() = preferences.getString(KEY_HISTORY, null)
     var preventPhoneFromSleepingMode = preferences.getBoolean(KEY_PREVENT_PHONE_FROM_SLEEPING, false)
         set(value) = preferences.edit().putBoolean(KEY_PREVENT_PHONE_FROM_SLEEPING, value).apply()
     var historySize = preferences.getString(KEY_HISTORY_SIZE, "-1")

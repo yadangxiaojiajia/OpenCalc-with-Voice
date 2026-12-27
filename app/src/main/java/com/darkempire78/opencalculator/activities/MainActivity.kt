@@ -105,6 +105,10 @@ class MainActivity : AppCompatActivity() {
 
     private var calculationResult = BigDecimal.ZERO
 
+    // 记录上次同步到历史列表的偏好快照，避免每次 onResume 都无谓地解析/重写历史
+    private var lastLoadedHistoryRaw: String? = null
+    private var lastLoadedHistorySize: String? = null
+
     private lateinit var itemTouchHelper: ItemTouchHelper
     private var fullscreenItemTouchHelper: ItemTouchHelper? = null
     private var historyActionPopup: PopupWindow? = null
@@ -223,7 +227,7 @@ class MainActivity : AppCompatActivity() {
             },
             this
         )
-        historyAdapter.updateHistoryList()
+        syncHistoryWithPreferences(force = true)
         binding.historyRecylcleView.adapter = historyAdapter
 
         binding.fullscreenHistoryRecyclerView?.let { recyclerView ->
@@ -1063,19 +1067,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun openSettings(view: View) {
-        val location = IntArray(2)
-        view.getLocationOnScreen(location)
-        val intent = Intent(this, SettingsActivity::class.java).apply {
-            putExtra(
-                SettingsActivity.EXTRA_REVEAL_CENTER_X,
-                location[0] + view.width / 2
-            )
-            putExtra(
-                SettingsActivity.EXTRA_REVEAL_CENTER_Y,
-                location[1] + view.height / 2
-            )
-        }
-        startActivity(intent)
+        // 点击瞬间给出触觉与缩放反馈，避免设置页加载期间没有响应感
+        keyVibration(view)
+        view.animate().cancel()
+        view.animate()
+            .scaleX(0.88f)
+            .scaleY(0.88f)
+            .setDuration(60L)
+            .withEndAction {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(90L).start()
+            }
+            .start()
+        startActivity(Intent(this, SettingsActivity::class.java))
         overridePendingTransition(0, 0)
     }
 
@@ -2466,20 +2469,8 @@ class MainActivity : AppCompatActivity() {
         // Prevent phone from sleeping while the app is in foreground
         view.keepScreenOn = MyPreferences(this).preventPhoneFromSleepingMode
 
-        // Remove former results if > historySize preference
-        // Remove from the RecycleView
-        val historySize = MyPreferences(this@MainActivity).historySize!!.toInt()
-        while (historySize != -1 && historyAdapter.itemCount >= historySize && historyAdapter.itemCount > 0) {
-            historyAdapter.removeFirstHistoryElement()
-        }
-        // Remove from the preference store data
-        val history = MyPreferences(this@MainActivity).getHistory()
-        while (historySize > 0 && history.size > historySize) {
-            history.removeAt(0)
-        }
-        MyPreferences(this@MainActivity).saveHistory(history)
-        // 返回主界面时重新绑定历史列表，确保数字分隔符等设置立即生效。
-        historyAdapter.reloadHistory()
+        // 仅当历史数据或历史条数上限变化时才裁剪并重新绑定历史列表
+        syncHistoryWithPreferences()
 
         // Disable history list if setting enabled (计算区面板保持可用)
         checkEmptyHistoryForNoHistoryLabel()
@@ -2495,6 +2486,30 @@ class MainActivity : AppCompatActivity() {
         val canShowOnLockScreen = MyPreferences(this).showOnLockScreen
         handleOnLockScreenAppStatus(canShowOnLockScreen)
 }
+
+    /** 历史数据或上限变化时裁剪并重载列表；未变化则直接返回，避免每次 onResume 解析/重写历史 JSON。 */
+    private fun syncHistoryWithPreferences(force: Boolean = false) {
+        val prefs = MyPreferences(this)
+        val currentHistoryRaw = prefs.historyRaw
+        val currentHistorySize = prefs.historySize
+        if (!force && currentHistoryRaw == lastLoadedHistoryRaw && currentHistorySize == lastLoadedHistorySize) {
+            return
+        }
+        val historySize = currentHistorySize!!.toInt()
+        while (historySize != -1 && historyAdapter.itemCount >= historySize && historyAdapter.itemCount > 0) {
+            historyAdapter.removeFirstHistoryElement()
+        }
+        val history = prefs.getHistory()
+        var trimmed = false
+        while (historySize > 0 && history.size > historySize) {
+            history.removeAt(0)
+            trimmed = true
+        }
+        if (trimmed) prefs.saveHistory(history)
+        historyAdapter.reloadHistory()
+        lastLoadedHistoryRaw = prefs.historyRaw
+        lastLoadedHistorySize = prefs.historySize
+    }
 
     fun checkEmptyHistoryForNoHistoryLabel() {
         val historyDisabled = MyPreferences(this).historySize!!.toInt() == 0
