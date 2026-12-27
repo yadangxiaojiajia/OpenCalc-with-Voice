@@ -5,8 +5,6 @@
     <string name="settings_category_advanced">高级</string>
     <string name="settings_general_scientific_mode_desc">激活科学计算模式</string>
     <string name="settings_general_scientific_mode">科学计算器模式</string>
-    <string name="about_category_help">帮助我们</string>
-    <string name="about_help_donate">赞助</string>
     <string name="about_category_social">联系我们</string>
     <string name="app_name_display">计算器</string>
     <string name="settings_general_theme">主题</string>
@@ -28,11 +26,8 @@
     <string name="settings_general_radians">弧度</string>
     <string name="settings_general_radians_desc">默认使用弧度而不是角度</string>
     <string name="about_category_info">应用信息</string>
-    <string name="about_help_translate">翻译</string>
-    <string name="about_help_rate">为APP打分</string>
     <string name="about_other_version">版本</string>
     <string name="about_easter_egg">感谢使用OpenCalc ❤️</string>
-    <string name="about_made_in_france">在法国用 ❤️制造</string>
     <string name="about_other_privacy_policy">隐私政策</string>
     <string name="settings_general_language">语言</string>
     <string name="settings_formatting_precision">小数位数</string>
@@ -49,7 +44,6 @@
     <string name="settings_formatting_scientific_notation">以科学计数法显示值</string>
     <string name="require_real_number">需要实数</string>
     <string name="settings_general_split_parenthesis_button">将圆括号按钮分割成两个按钮</string>
-    <string name="about_other_license">许可证 GPL 3.0</string>
     <string name="copied_result">已复制结果</string>
     <string name="copied_history_calculation">已复制历史计算</string>
     <string name="copied_history_result">已复制历史结果</string>
