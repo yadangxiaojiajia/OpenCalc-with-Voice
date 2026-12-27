@@ -77,8 +77,6 @@
     <string name="value_copied">Nusxalandi</string>
     <string name="infinity">Cheksizlik</string>
     <string name="require_real_number">Haqiqiy raqam kerak</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Hisob-kitoblarni avtomatik saqlash</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Teng tugmachasini bosmasdan hisob-kitoblarni avtomatik ravishda tarixda saqlang</string>
     <string name="menu_donate">Bizni qo\'llab quvvatlang</string>
     <string name="about_dialog_donation_close">Yopish</string>
     <string name="no_history_available">Tarix mavjud emas</string>

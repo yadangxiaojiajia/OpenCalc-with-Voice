@@ -60,8 +60,6 @@
     <string name="clearDesc">rensa</string>
     <string name="settings_delete_history_element_on_swipe">Tillåt selektiv radering av historik</string>
     <string name="settings_delete_history_element_on_swipe_desc">Radera specifik historikpost vid svepning</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Spara uträkningar automatiskt</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Spara automatiskt uträkningar i historiken utan att behöva klicka på likamedknappen</string>
     <string name="logarithmDesc">logaritm</string>
     <string name="log2Desc">tvålogaritm</string>
     <string name="naturalLogarithmDesc">naturlig logaritm</string>

@@ -49,8 +49,6 @@
     <string name="value_copied">הועתק</string>
     <string name="infinity">אינסוף</string>
     <string name="require_real_number">דרוש מספר אמיתי</string>
-    <string name="settings_auto_save_calculation_without_equal_button">שמור חישובים אוטומטית</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">שמור חישובים אוטומטית בהיסטוריה ללא צורך ללחוץ על מקש שווה</string>
     <string name="settings_general_scientific_mode_desc">הפעל מצב מדעי כברירת מחדל</string>
     <string name="app_name_display">מחשבון</string>
     <string name="settings_general_split_parenthesis_button">הפרד את מקש הסוגריים לשני מקשים</string>

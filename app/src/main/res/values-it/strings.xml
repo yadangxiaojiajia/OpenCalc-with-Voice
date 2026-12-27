@@ -57,7 +57,6 @@
     <string name="log2Desc">logaritmo in base 2</string>
     <string name="settings_delete_history_element_on_swipe_desc">Cancella uno specifico elemento della cronologia</string>
     <string name="about_dialog_donation_title">Sostienici</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Salva automaticamente i calcoli nella cronologia senza che ci sia bisogno di fare clic sul bottone Uguale</string>
     <string name="menu_donate">Sostienici</string>
     <string name="about_dialog_donation_close">Chiudi</string>
     <string name="degreeDesc">grado</string>
@@ -78,7 +77,6 @@
     <string name="pointDesc">punto</string>
     <string name="clearDesc">cancella</string>
     <string name="percentDesc">percentuale</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Salva automaticamente i calcoli</string>
     <string name="no_history_available">Cronologia non disponibile</string>
     <string name="settings_general_scientific_mode_deactivate_desc">Disattiva la modalità scientifica</string>
     <string name="settings_general_scientific_mode_hide_desc">Nascondi la modalità scientifica</string>

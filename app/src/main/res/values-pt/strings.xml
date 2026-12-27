@@ -76,8 +76,6 @@
     <string name="value_copied">Copiado</string>
     <string name="infinity">Infinidade</string>
     <string name="require_real_number">Número real necessário</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Gravar cálculos automaticamente</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Gravar cálculos automaticamente no histórico sem precisar de pressionar o botão de igual</string>
     <string name="about_dialog_donation_close">Fechar</string>
     <string name="settings_general_scientific_mode_hide_desc">Ocultar o modo científico</string>
     <string name="menu_donate">Apoie-nos</string>

@@ -52,7 +52,6 @@
     <string name="settings_formatting_scientific_notation_desc">Конвертујте све резултате у научну нотацију</string>
     <string name="settings_advanced_long_click_copy_desc">Дугим притиском копира се текст ставке уместо да се она селектује</string>
     <string name="copied_history_result">Копирана историја резултата</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Аутоматски сачувајте калкулације</string>
     <string name="scientificModeSwitchDesc">прекидач за научни режим</string>
     <string name="degreeDesc">степен</string>
     <string name="settings_category_formatting">ФОРМАТИРАЊЕ</string>
@@ -74,5 +73,4 @@
     <string name="backspaceDesc">обриши један знак</string>
     <string name="settings_delete_history_element_on_swipe">Дозволите селективно брисање историје</string>
     <string name="settings_advanced_long_click_copy">Дуг притисак за копирање вредности</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Аутоматски сачувајте калкулације у историји без потребе да кликнете на дугме за једнако</string>
 </resources>

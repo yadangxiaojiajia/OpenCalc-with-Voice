@@ -103,9 +103,6 @@ class MainActivity : AppCompatActivity() {
     private var isDegreeModeActivated = true // Set degree by default
     private var errorStatusOld = false
 
-    private var isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
-    private var lastHistoryElementId = ""
-
     private var calculationResult = BigDecimal.ZERO
 
     private lateinit var itemTouchHelper: ItemTouchHelper
@@ -182,7 +179,6 @@ class MainActivity : AppCompatActivity() {
         binding.backspaceButton.setOnLongClickListener {
             inputField.setText("")
             applyResultText("")
-            isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
             true
         }
 
@@ -1278,7 +1274,6 @@ class MainActivity : AppCompatActivity() {
         inputField.setText(formattedText)
         inputField.setSelection(formattedPrefix.length.coerceIn(0, formattedText.length))
         isEqualLastAction = false
-        isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
     }
     private fun trimTrailingOperators(expression: String): String {
         var end = expression.length
@@ -1413,72 +1408,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
-                    // Save to history if the option autoSaveCalculationWithoutEqualButton is enabled
-                    if (MyPreferences(this@MainActivity).autoSaveCalculationWithoutEqualButton) {
-                        if (calculation != formattedResult) {
-                            val history = MyPreferences(this@MainActivity).getHistory()
-
-                            if (isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption) {
-                                // If it's the same calculation as the previous one
-                                // Get previous calculation and update it
-                                val previousHistoryElement = MyPreferences(this@MainActivity).getHistoryElementById(
-                                    lastHistoryElementId
-                                )
-                                if (previousHistoryElement != null) {
-                                    previousHistoryElement.calculation = calculation
-                                    previousHistoryElement.result = formattedResult
-                                    previousHistoryElement.time = System.currentTimeMillis().toString()
-                                    MyPreferences(this@MainActivity).updateHistoryElementById(lastHistoryElementId, previousHistoryElement)
-                                    withContext(Dispatchers.Main) {
-                                        historyAdapter.updateHistoryElement(previousHistoryElement)
-                                    }
-                                }
-                            } else {
-                                // if it's a new calculation
-
-                                // Store time
-                                val currentTime = System.currentTimeMillis().toString()
-
-                                // Save to history
-                                val historyElementId = UUID.randomUUID().toString()
-                                history.add(
-                                    History(
-                                        calculation = calculation,
-                                        result = formattedResult,
-                                        time = currentTime,
-                                        id = historyElementId
-                                    )
-                                )
-
-                                lastHistoryElementId = historyElementId
-                                isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = true
-
-                                MyPreferences(this@MainActivity).saveHistory(history)
-
-                                // Update history variables in the UI
-                                withContext(Dispatchers.Main) {
-                                    historyAdapter.appendOneHistoryElement(
-                                        History(
-                                            calculation = calculation,
-                                            result = formattedResult,
-                                            time = currentTime,
-                                            id = historyElementId
-                                        )
-                                    )
-
-                                    // Remove former results if > historySize preference
-                                    val historySize = MyPreferences(this@MainActivity).historySize!!.toInt()
-                                    while (historySize != -1 && historyAdapter.itemCount >= historySize && historyAdapter.itemCount > 0) {
-                                        historyAdapter.removeFirstHistoryElement()
-                                    }
-                                    checkEmptyHistoryForNoHistoryLabel()
-
-                                    // Scroll to the bottom of the recycle view
-                                    scrollHistoryToBottom()
-                                }
-                            }
-                        }
-                    }
+                    // 实时计算区只做预览，不写入历史记录；历史仅在按下等号时记录。
 
                 } else withContext(Dispatchers.Main) {
                     if (is_infinity && !division_by_0 && !domain_error && !require_real_number) {
@@ -1762,7 +1692,6 @@ class MainActivity : AppCompatActivity() {
         val hadContent = inputField.text.isNotEmpty() || currentResultText().isNotEmpty()
         inputField.setText("")
         applyResultText("")
-        isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
         // 清空（AC）操作播报“归零”；若本来为空则仅打断正在进行的播报
         if (hadContent) speak(NumberSpeaker.PHRASE_CLEAR) else stopVoice()
     }
@@ -1845,52 +1774,44 @@ class MainActivity : AppCompatActivity() {
                         speakResult()
                     }
 
-                    if (calculation != formattedResult || rawCalculation != calculation) {
-                        val history = MyPreferences(this@MainActivity).getHistory()
+                    // 按下等号即视为运算完成：无论算式与结果是否相同、是否与上一条历史相同，都记录到历史
+                    val history = MyPreferences(this@MainActivity).getHistory()
 
-                        isStillTheSameCalculation_autoSaveCalculationWithoutEqualOption = false
+                    // Store time
+                    val currentTime = System.currentTimeMillis().toString()
 
-                        // Do not save to history if the previous entry is the same as the current one
-                        if (history.isEmpty() || history[history.size - 1].calculation != calculation) {
-                            // Store time
-                            val currentTime = System.currentTimeMillis().toString()
+                    // Save to history
+                    val historyElementId = UUID.randomUUID().toString()
+                    history.add(
+                        History(
+                            calculation = calculation,
+                            result = formattedResult,
+                            time = currentTime,
+                            id = historyElementId // Generate a random id
+                        )
+                    )
 
-                            // Save to history
-                            val historyElementId = UUID.randomUUID().toString()
-                            history.add(
-                                History(
-                                    calculation = calculation,
-                                    result = formattedResult,
-                                    time = currentTime,
-                                    id = historyElementId // Generate a random id
-                                )
+                    MyPreferences(this@MainActivity).saveHistory(history)
+
+                    // Update history variables in the UI
+                    withContext(Dispatchers.Main) {
+                        historyAdapter.appendOneHistoryElement(
+                            History(
+                                calculation = calculation,
+                                result = formattedResult,
+                                time = currentTime,
+                                id = historyElementId
                             )
+                        )
 
-                            MyPreferences(this@MainActivity).saveHistory(history)
-
-                            lastHistoryElementId = historyElementId
-
-                            // Update history variables in the UI
-                            withContext(Dispatchers.Main) {
-                                historyAdapter.appendOneHistoryElement(
-                                    History(
-                                        calculation = calculation,
-                                        result = formattedResult,
-                                        time = currentTime,
-                                        id = historyElementId
-                                    )
-                                )
-
-                                // Remove former results if > historySize preference
-                                val historySize = MyPreferences(this@MainActivity).historySize!!.toInt()
-                                while (historySize != -1 && historyAdapter.itemCount >= historySize && historyAdapter.itemCount > 0) {
-                                    historyAdapter.removeFirstHistoryElement()
-                                }
-                                checkEmptyHistoryForNoHistoryLabel()
-                                // Scroll to the bottom of the recycle view
-                                scrollHistoryToBottom()
-                            }
+                        // Remove former results if > historySize preference
+                        val historySize = MyPreferences(this@MainActivity).historySize!!.toInt()
+                        while (historySize != -1 && historyAdapter.itemCount >= historySize && historyAdapter.itemCount > 0) {
+                            historyAdapter.removeFirstHistoryElement()
                         }
+                        checkEmptyHistoryForNoHistoryLabel()
+                        // Scroll to the bottom of the recycle view
+                        scrollHistoryToBottom()
                     }
                     isEqualLastAction = true
                 } else {

@@ -56,8 +56,6 @@
     <string name="backspaceDesc">apagar</string>
     <string name="settings_delete_history_element_on_swipe">Permitir exclusão seletiva do histórico</string>
     <string name="settings_delete_history_element_on_swipe_desc">Excluir um elemento específico do histórico ao deslizar</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Salvar cálculos automaticamente</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Salvar cálculos automaticamente no histórico sem precisar pressionar o botão de igual</string>
     <string name="naturalLogarithmDesc">logaritmo natural</string>
     <string name="logarithmDesc">logaritmo</string>
     <string name="clearDesc">limpar</string>

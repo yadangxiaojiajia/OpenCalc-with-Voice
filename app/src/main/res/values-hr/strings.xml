@@ -64,8 +64,6 @@
     <string name="logarithmDesc">logaritam</string>
     <string name="percentDesc">postotak</string>
     <string name="pointDesc">točka</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Automatski spremi izračune u povijest bez potrebe pritiskanja gumba jednako</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Automatski spremi izračune</string>
     <string name="exponentDesc">eksponent</string>
     <string name="factorialDesc">faktorijel</string>
     <string name="cosineDesc">kosinus</string>

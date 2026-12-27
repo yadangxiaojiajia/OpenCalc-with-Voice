@@ -59,8 +59,6 @@
     <string name="settings_delete_history_element_on_swipe_desc">Smazat konkrétní položku historie po přejetí prstem</string>
     <string name="tangentDesc">tečna</string>
     <string name="logarithmDesc">logaritmus</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Automaticky ukládat počty</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Automaticky ukládat počty v historii bez stisknutí tlačítka „rovná se“</string>
     <string name="squareDesc">na druhou</string>
     <string name="piDesc">pí</string>
     <string name="exponentDesc">umocnění</string>

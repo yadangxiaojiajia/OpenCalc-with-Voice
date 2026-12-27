@@ -75,8 +75,6 @@
     <string name="percentDesc">pourcent</string>
     <string name="backspaceDesc">supprimer le dernier caractère</string>
     <string name="pointDesc">point</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Sauvegarder automatiquement les calculs dans l\'historique sans devoir cliquer sur le bouton égal</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Sauvegarder automatiquement les calculs</string>
     <string name="menu_donate">Soutenez nous</string>
     <string name="log2Desc">Logarithme base 2</string>
     <string name="about_dialog_donation_title">Nous soutenir</string>

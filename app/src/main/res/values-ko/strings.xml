@@ -66,7 +66,6 @@
     <string name="copied_history_calculation">기록 수식 복사함</string>
     <string name="about_dialog_donation_title">개발 지원</string>
     <string name="copied_history_result">기록 결과 복사함</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">\"=\" 버튼을 누르지 않아도 자동으로 수식 기록</string>
     <string name="theme_light">라이트</string>
     <string name="about_other_version">버전</string>
     <string name="scientificModeSwitchDesc">공학용 모드 스위치</string>
@@ -78,5 +77,4 @@
     <string name="cosineDesc">코사인</string>
     <string name="copied_result">결과 복사함</string>
     <string name="infinity">무한대</string>
-    <string name="settings_auto_save_calculation_without_equal_button">수식 자동 저장</string>
 </resources>

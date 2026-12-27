@@ -37,8 +37,6 @@
     <string name="value_copied">Cóipeáladh</string>
     <string name="infinity">Éigríoch</string>
     <string name="require_real_number">Fíoruimhir riachtanach</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Sábháil ríomhaireachtaí go huathoibríoch</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Sábháil ríomhaireachtaí sa stair go huathoibríoch gan an cnaipe comhionann a chliceáil</string>
     <string name="naturalLogarithmDesc">logarithm nádúrtha</string>
     <string name="app_name_display">Áireamhán</string>
     <string name="logarithmDesc">logartaim</string>

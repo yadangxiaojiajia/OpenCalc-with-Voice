@@ -74,8 +74,6 @@
     <string name="syntax_error">தொடரியல் பிழை</string>
     <string name="value_too_large">மதிப்பு மிகப் பெரியது</string>
     <string name="infinity">முடிவிலி</string>
-    <string name="settings_auto_save_calculation_without_equal_button">கணக்கீடுகளை தானாக சேமிக்கவும்</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">சமமான பொத்தானைக் சொடுக்கு செய்யாமல் வரலாற்றில் கணக்கீடுகளை தானாக சேமிக்கவும்</string>
     <string name="menu_donate">எங்களுக்கு ஆதரவளிக்கவும்</string>
     <string name="about_dialog_donation_close">மூடு</string>
     <string name="pointDesc">புள்ளியம்</string>

@@ -66,7 +66,6 @@
     <string name="value_copied">Kopeeritud</string>
     <string name="infinity">Lõpmatus</string>
     <string name="require_real_number">Vajalik on reaalarv</string>
-    <string name="settings_auto_save_calculation_without_equal_button">Salvesta arvutused automaatselt</string>
     <string name="settings_delete_history_element_on_swipe">Luba ajaloo valikulust kustutamist</string>
     <string name="settings_delete_history_element_on_swipe_desc">Kustuta ajaloo kirjeid viipamisega</string>
     <string name="settings_advanced_long_click_copy">Pikk vajutus kopeerib väärtuse</string>
@@ -76,7 +75,6 @@
     <string name="syntax_error">Süntaksi viga</string>
     <string name="value_too_large">Väärtus on liiga suur</string>
     <string name="copied_result">Tulemus on kopeeritud</string>
-    <string name="settings_auto_save_calculation_without_equal_button_desc">Salvesta arvutused automaatselt ilma et peaksid võrdusmärki vajutama</string>
     <string name="log2Desc">binaarne logaritm</string>
     <string name="about_dialog_donation_close">Sulge</string>
     <string name="menu_donate">Toeta meid</string>
