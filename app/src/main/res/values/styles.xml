@@ -40,18 +40,16 @@
         <item name="colorSecondary">@color/text_third_color</item>
 
         <item name="materialSwitchStyle">@style/Widget.App.Switch</item>
-
-        <!-- 悬浮操作球：浅色用主色实心+反白图标，深色自动切换为浅主色实心+深色图标，保证与页面底色形成高对比 -->
-        <item name="actionFabContainerColor">?attr/colorPrimary</item>
-        <item name="actionFabIconColor">?attr/colorOnPrimary</item>
+        <item name="actionFabElevation">2dp</item>
     </style>
 
+    <!-- 悬浮操作球配色直接绑定数字键 1：@drawable/circle 用 ?attr/button_color，按键文字用 ?attr/text_color -->
     <style name="Widget.App.ActionFab" parent="Widget.Material3.FloatingActionButton.Small.Surface">
-        <item name="backgroundTint">?attr/actionFabContainerColor</item>
-        <item name="tint">?attr/actionFabIconColor</item>
+        <item name="backgroundTint">?attr/button_color</item>
+        <item name="tint">?attr/text_color</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Material3.Corner.Full</item>
-        <item name="elevation">2dp</item>
-        <item name="pressedTranslationZ">2dp</item>
+        <item name="elevation">?attr/actionFabElevation</item>
+        <item name="pressedTranslationZ">?attr/actionFabElevation</item>
         <item name="useCompatPadding">false</item>
     </style>
 
@@ -88,8 +86,7 @@
 
         <item name="colorPrimary">@color/amoled_switch_primary_color</item> <!-- Switch On Color -->
         <item name="colorOnPrimary">@color/amoled_switch_on_primary_color</item>
-        <item name="actionFabContainerColor">#FFFFFF</item>
-        <item name="actionFabIconColor">#000000</item>
+        <item name="actionFabElevation">0dp</item>
     </style>
 
     <!-- Material You theme. Overrides some colors of the Default theme -->
