@@ -128,6 +128,7 @@
     <string name="settings_formatting_digit_grouping">数字分隔符</string>
     <string name="settings_formatting_digit_grouping_desc">在显示数字时插入千位分隔符</string>
     <string name="voice_toggle_desc">语音播报</string>
+    <string name="swap_layout_desc">互换布局</string>
     <string name="settings_category_about">关于</string>
     <string name="settings_about_app">关于应用</string>
     <string name="settings_general_layout">布局</string>

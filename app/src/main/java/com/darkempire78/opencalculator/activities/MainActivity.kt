@@ -32,6 +32,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.Button
 import android.widget.EditText
 import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TableLayout
 import android.widget.TableRow
@@ -73,8 +74,6 @@ import com.darkempire78.opencalculator.util.ScientificModeTypes
 import com.darkempire78.opencalculator.widget.InlineResultEditText
 import com.darkempire78.opencalculator.widget.MaxHeightScrollView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.sothree.slidinguppanel.PanelSlideListener
-import com.sothree.slidinguppanel.PanelState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -122,9 +121,9 @@ class MainActivity : AppCompatActivity() {
     /** 本地语音播报（AudioTrack + assets PCM，离线）；首次播报时创建。 */
     private var voiceSpeaker: LocalVoiceSpeaker? = null
 
-    /** 实时计算输入框：默认布局为内联结果控件 InlineResultEditText，横屏等布局回退普通 EditText。 */
+    /** 实时计算输入框：竖屏与横屏布局统一使用内联结果控件 InlineResultEditText。 */
     private val inputField: android.widget.EditText
-        get() = binding.inlineInput ?: inputField!!
+        get() = binding.inlineInput
 
     // ---- 计算区（键盘区）高度策略 ----
     // 基准：科学模式开启（ACTIVE）时底部 5 行普通运算符按键的实际高度（动态测量，不写死 dp）。
@@ -238,6 +237,8 @@ class MainActivity : AppCompatActivity() {
             recyclerView.adapter = historyAdapter
         }
         binding.voiceFab?.setOnClickListener { toggleVoiceFromFab() }
+        binding.layoutSwapFab?.setOnClickListener { toggleLandscapeKeypadSide() }
+        applyLandscapeKeypadSide()
         updateVoiceFabState()
         installHistoryPullGesture()
         installFullscreenHistoryDismissGesture()
@@ -247,33 +248,6 @@ class MainActivity : AppCompatActivity() {
 
         // Disable history list if setting enabled (计算区面板保持可用)
         checkEmptyHistoryForNoHistoryLabel()
-
-
-        // 历史记录区已常驻上方；仅横屏等旧布局仍使用 SlidingUpPanelLayout 面板
-        binding.slidingLayout?.let { slidingLayout ->
-            slidingLayout.addPanelSlideListener(object : PanelSlideListener {
-                override fun onPanelSlide(panel: View, slideOffset: Float) {
-                }
-
-                override fun onPanelStateChanged(
-                    panel: View,
-                    previousState: PanelState,
-                    newState: PanelState
-                ) {
-                    if (newState == PanelState.ANCHORED) { // To prevent the panel from getting stuck in the middle
-                        slidingLayout.setPanelState(PanelState.EXPANDED)
-                    }
-                }
-            })
-
-            binding.historySlidingLayoutButton?.setOnClickListener {
-                if (slidingLayout.getPanelState() == PanelState.EXPANDED) {
-                    slidingLayout.setPanelState(PanelState.COLLAPSED)
-                } else {
-                    slidingLayout.setPanelState(PanelState.EXPANDED)
-                }
-            }
-        }
 
 
         // Prevent the phone from sleeping (if option enabled)
@@ -293,9 +267,14 @@ class MainActivity : AppCompatActivity() {
         inputField.requestFocus()
 
         // Makes the input take the whole width of the screen by default
-        val screenWidthPX = resources.displayMetrics.widthPixels
-        inputField.minWidth =
-            screenWidthPX - (inputField.paddingRight + inputField.paddingLeft) // remove the paddingHorizontal
+        // 横屏分栏布局下输入框宽度跟随显示栏，不再按整屏宽度设置 minWidth
+        if (binding.layoutSwapFab == null) {
+            val screenWidthPX = resources.displayMetrics.widthPixels
+            inputField.minWidth =
+                screenWidthPX - (inputField.paddingRight + inputField.paddingLeft) // remove the paddingHorizontal
+        } else {
+            inputField.minWidth = 0
+        }
 
         // Do not clear after equal button if you move the cursor
         inputField.accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -321,33 +300,6 @@ class MainActivity : AppCompatActivity() {
         (binding.inlineInput)?.resultColor =
             ContextCompat.getColor(this, R.color.text_second_color)
 
-        // LongClick on result to copy it (横屏等仍使用独立 resultDisplay 的布局)
-        binding.resultDisplay?.setOnLongClickListener {
-            val resultText = currentResultText().toString()
-            when {
-                resultText != "" -> {
-                    if (MyPreferences(this).longClickToCopyValue) {
-                        val clipboardManager =
-                            getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboardManager.setPrimaryClip(
-                            ClipData.newPlainText(
-                                R.string.copied_result.toString(),
-                                resultText
-                            )
-                        )
-                        // Only show a toast for Android 12 and lower.
-                        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2)
-                            Toast.makeText(this, R.string.value_copied, Toast.LENGTH_SHORT).show()
-                        true
-                    } else {
-                        false
-                    }
-                }
-
-                else -> false
-            }
-        }
-
         // Handle changes into input to update resultDisplay
         inputField.addTextChangedListener(object : TextWatcher {
             private var beforeTextLength = 0
@@ -360,12 +312,8 @@ class MainActivity : AppCompatActivity() {
                 // 输入内容变化时先清除旧备注，避免异步计算期间短暂显示上一条结果的量级。
                 pureResultText = ""
                 val inline = binding.inlineInput
-                if (inline != null) {
-                    inline.resultText = ""
-                    inline.resultAnnotation = ""
-                } else {
-                    binding.resultDisplay?.text = ""
-                }
+                inline.resultText = ""
+                inline.resultAnnotation = ""
                 updateResultDisplay()
             }
 
@@ -377,13 +325,7 @@ class MainActivity : AppCompatActivity() {
         // Close the history panel if the user use the back button else close the app
         // https://developer.android.com/guide/navigation/navigation-custom-back#kotlin
         this.onBackPressedDispatcher.addCallback(this) {
-            val slidingLayout = binding.slidingLayout
-            when {
-                isHistoryExpansionVisible() -> collapseHistoryExpansion()
-                slidingLayout != null && slidingLayout.getPanelState() == PanelState.EXPANDED ->
-                    slidingLayout.setPanelState(PanelState.COLLAPSED)
-                else -> finish()
-            }
+            if (isHistoryExpansionVisible()) collapseHistoryExpansion() else finish()
         }
 
     }
@@ -858,9 +800,13 @@ class MainActivity : AppCompatActivity() {
     private fun historyCollapsedHeight(): Int =
         binding.historyRecylcleView.height.coerceAtLeast(1)
 
-    private fun historyExpandedHeight(): Int =
-        binding.mainConstraintLayout.height.takeIf { it > 0 }
+    private fun historyExpandedHeight(): Int {
+        // 竖屏：浮层父容器是根布局（覆盖整屏）；横屏：浮层在显示栏内（只覆盖显示栏）。
+        val parentHeight = (binding.fullscreenHistoryOverlay?.parent as? View)?.height ?: 0
+        return parentHeight.takeIf { it > 0 }
+            ?: binding.mainConstraintLayout.height.takeIf { it > 0 }
             ?: resources.displayMetrics.heightPixels
+    }
 
     private fun setHistoryExpansionHeight(height: Int) {
         val overlay = binding.fullscreenHistoryOverlay ?: return
@@ -1204,24 +1150,12 @@ class MainActivity : AppCompatActivity() {
                             R.color.calculation_error_color
                         )
                     )
-                    binding.resultDisplay?.setTextColor(
-                        ContextCompat.getColor(
-                            this,
-                            R.color.calculation_error_color
-                        )
-                    )
-                    inline?.resultColor = ContextCompat.getColor(this, R.color.calculation_error_color)
+                    inline.resultColor = ContextCompat.getColor(this, R.color.calculation_error_color)
                 }
                 // Clear error color
                 else {
                     inputField.setTextColor(ContextCompat.getColor(this, R.color.text_color))
-                    binding.resultDisplay?.setTextColor(
-                        ContextCompat.getColor(
-                            this,
-                            R.color.text_second_color
-                        )
-                    )
-                    inline?.resultColor = ContextCompat.getColor(this, R.color.text_second_color)
+                    inline.resultColor = ContextCompat.getColor(this, R.color.text_second_color)
                 }
                 errorStatusOld = errorStatus
             }
@@ -1236,17 +1170,9 @@ class MainActivity : AppCompatActivity() {
     ) {
         pureResultText = text
         val inline = binding.inlineInput
-        if (inline != null) {
-            inline.showEqualsSign = showEquals
-            inline.resultAnnotation = annotation
-            inline.resultText = text
-        } else {
-            binding.resultDisplay?.text = when {
-                text.isEmpty() -> annotation
-                annotation.isEmpty() -> text
-                else -> "$text $annotation"
-            }
-        }
+        inline.showEqualsSign = showEquals
+        inline.resultAnnotation = annotation
+        inline.resultText = text
         scrollDisplayToBottom()
     }
 
@@ -2179,8 +2105,9 @@ class MainActivity : AppCompatActivity() {
 
     // ---- 计算区（键盘区）高度策略实现 ----
 
-    /** 仅默认竖屏布局（8 行键盘 + 独立实时计算区）应用该策略；横屏/平板变体保持原样。 */
+    /** 仅默认竖屏布局（8 行键盘 + 独立实时计算区）应用该策略；横屏分栏与平板变体保持原样。 */
     private fun hasKeypadHeightPolicyViews(): Boolean {
+        if (resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) return false
         if (MyPreferences(this).keypadLayout == "square") return false
         val table = binding.tableLayout
         return binding.scientistModeRow1 != null &&
@@ -2337,6 +2264,98 @@ class MainActivity : AppCompatActivity() {
         binding.constraintLayout2.requestLayout()
     }
 
+    // ---- 横屏左右互换（仅横屏原生布局） ----
+
+    /** 当前布局是否带“互换布局”气泡（仅横屏原生布局有）。 */
+    private fun supportsLandscapeKeypadSwap(): Boolean = binding.layoutSwapFab != null
+
+    /** 点击“互换布局”气泡：按键区与显示栏左右互换，并持久化选择。 */
+    private fun toggleLandscapeKeypadSide() {
+        if (!supportsLandscapeKeypadSwap()) return
+        val preferences = MyPreferences(this)
+        preferences.landscapeKeypadOnLeft = !preferences.landscapeKeypadOnLeft
+        if (isHistoryExpansionVisible()) collapseHistoryExpansion()
+        applyLandscapeKeypadSide()
+    }
+
+    /**
+     * 应用横屏左右布局（仅横屏生效，竖屏直接返回）：
+     * - 默认（landscapeKeypadOnLeft=false）：显示栏在左、按键栏在右，气泡组在显示栏左上角，顺序 菜单/语音/互换；
+     * - 互换后（true）：按键栏在左、显示栏在右，气泡组在显示栏右上角，顺序 互换/语音/菜单。
+     * 左右位置只由该偏好决定，不随重力感应变化。
+     */
+    private fun applyLandscapeKeypadSide() {
+        val bubbleBar = binding.topActionBubbles ?: return
+        val swapFab = binding.layoutSwapFab ?: return
+        val panel = binding.historyCalcPanel ?: return
+        val keypad = binding.constraintLayout2
+        val keypadOnLeft = MyPreferences(this).landscapeKeypadOnLeft
+
+        val panelLp = panel.layoutParams as ConstraintLayout.LayoutParams
+        val keypadLp = keypad.layoutParams as ConstraintLayout.LayoutParams
+        if (keypadOnLeft) {
+            keypadLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+            keypadLp.endToStart = R.id.historyCalcPanel
+            keypadLp.startToEnd = ConstraintLayout.LayoutParams.UNSET
+            keypadLp.endToEnd = ConstraintLayout.LayoutParams.UNSET
+
+            panelLp.startToEnd = R.id.constraintLayout2
+            panelLp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            panelLp.startToStart = ConstraintLayout.LayoutParams.UNSET
+            panelLp.endToStart = ConstraintLayout.LayoutParams.UNSET
+        } else {
+            panelLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+            panelLp.endToStart = R.id.constraintLayout2
+            panelLp.startToEnd = ConstraintLayout.LayoutParams.UNSET
+            panelLp.endToEnd = ConstraintLayout.LayoutParams.UNSET
+
+            keypadLp.startToEnd = R.id.historyCalcPanel
+            keypadLp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            keypadLp.startToStart = ConstraintLayout.LayoutParams.UNSET
+            keypadLp.endToStart = ConstraintLayout.LayoutParams.UNSET
+        }
+        panel.layoutParams = panelLp
+        keypad.layoutParams = keypadLp
+
+        // 气泡组始终放在远离按键区的那一角
+        val density = resources.displayMetrics.density
+        val edgeMargin = (8 * density).toInt()
+        val bubbleLp = bubbleBar.layoutParams as ConstraintLayout.LayoutParams
+        if (keypadOnLeft) {
+            bubbleLp.startToStart = ConstraintLayout.LayoutParams.UNSET
+            bubbleLp.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            bubbleLp.marginStart = 0
+            bubbleLp.marginEnd = edgeMargin
+        } else {
+            bubbleLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+            bubbleLp.endToEnd = ConstraintLayout.LayoutParams.UNSET
+            bubbleLp.marginStart = edgeMargin
+            bubbleLp.marginEnd = 0
+        }
+        bubbleBar.layoutParams = bubbleLp
+
+        // 气泡顺序：按键在右 [菜单, 语音, 互换]；按键在左 [互换, 语音, 菜单]
+        val menu = binding.menuButton
+        val voice = binding.voiceFab ?: swapFab
+        val order = if (keypadOnLeft) listOf(swapFab, voice, menu) else listOf(menu, voice, swapFab)
+        val gap = (4 * density).toInt()
+        bubbleBar.removeAllViews()
+        order.forEachIndexed { index, view ->
+            val lp = view.layoutParams as? LinearLayout.LayoutParams
+                ?: LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            lp.marginStart = 0
+            lp.marginEnd = if (index < order.lastIndex) gap else 0
+            view.layoutParams = lp
+            bubbleBar.addView(view)
+        }
+        bubbleBar.requestLayout()
+        panel.requestLayout()
+        keypad.requestLayout()
+    }
+
     private fun applyKeypadLayoutPreference() {
         val squareMode = MyPreferences(this).keypadLayout == "square"
         val squareGrid = findViewById<View>(R.id.squareKeypadLayout) ?: return
@@ -2468,10 +2487,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
 
-        if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE &&
-            MyPreferences(this).keypadLayout != "square"
-        ) {
-            // scientific mode enabled by default in portrait mode (if option enabled)
+        if (MyPreferences(this).keypadLayout != "square") {
+            // 竖屏与横屏统一按设置应用科学模式：科学模式显示 8 行，普通模式只显示底部 5 行
             val storedType = MyPreferences(this).scientificMode
             scientificModeType = ScientificMode.getScientificModeType(storedType)
             manageScientificMode(scientificModeType)
@@ -2479,6 +2496,7 @@ class MainActivity : AppCompatActivity() {
 
         fixView()
         updateVoiceFabState()
+        applyLandscapeKeypadSide()
 
         // 计算区高度策略（仅默认竖屏布局生效）
         ensureKeypadHeightPolicyListener()
@@ -2618,6 +2636,7 @@ class MainActivity : AppCompatActivity() {
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.updatePadding(
                 left = systemBars.left,
+                top = systemBars.top,
                 right = systemBars.right,
                 bottom = systemBars.bottom
             )
@@ -2655,6 +2674,7 @@ class MainActivity : AppCompatActivity() {
         binding.historyCalcPanel?.clipChildren = false
     }
 }
+
 
 
 

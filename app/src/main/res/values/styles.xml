@@ -87,9 +87,9 @@
         <item name="history_background_color">@color/material_dynamic_secondary95</item>
 
         <item name="button_color">@color/material_dynamic_neutral95</item>
-        <item name="button_symbol_color">@color/material_dynamic_secondary90</item>
-        <item name="button_clear_color">@color/material_dynamic_tertiary90</item>
-        <item name="button_equals_color">@color/material_dynamic_primary90</item>
+        <item name="button_symbol_color">@color/material_dynamic_secondary80</item>
+        <item name="button_clear_color">@color/material_dynamic_tertiary80</item>
+        <item name="button_equals_color">@color/material_dynamic_primary80</item>
 
         <item name="text_category_color">@color/material_dynamic_primary70</item>
 
@@ -216,6 +216,7 @@
         <item name="android:background">@color/square_separator_color</item>
     </style>
 </resources>
+
 
 
 

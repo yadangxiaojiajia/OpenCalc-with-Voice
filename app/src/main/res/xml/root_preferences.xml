@@ -25,6 +25,13 @@
             app:summary="APP THEME"
             app:icon="@drawable/theme" />
 
+        <Preference
+            app:key="darkempire78.opencalculator.KEYPAD_LAYOUT"
+            app:title="@string/settings_general_layout"
+            app:summary="@string/settings_general_layout_native"
+            app:selectable="true"
+            app:icon="@drawable/precision" />
+
 
         <SwitchPreferenceCompat
             app:key="darkempire78.opencalculator.KEY_VIBRATION_STATUS"
@@ -76,12 +83,6 @@
             app:defaultValue="true"
             app:widgetLayout="@drawable/material_switch" />
 
-        <Preference
-            app:key="darkempire78.opencalculator.KEYPAD_LAYOUT"
-            app:title="@string/settings_general_layout"
-            app:summary="@string/settings_general_layout_native"
-            app:selectable="true"
-            app:icon="@drawable/precision" />
 
         <SwitchPreferenceCompat
             app:key="darkempire78.opencalculator.KEY_SHOW_ON_LOCK_SCREEN"
@@ -95,7 +96,7 @@
         <SwitchPreferenceCompat
             app:key="darkempire78.opencalculator.MOVE_BACK_BUTTON_LEFT"
             app:title="@string/settings_general_backspace"
-            app:icon="@drawable/backspace"
+            app:icon="@drawable/ic_backspace_settings"
             app:summary="@string/settings_general_backspace_desc"
             app:widgetLayout="@drawable/material_switch"/>
 

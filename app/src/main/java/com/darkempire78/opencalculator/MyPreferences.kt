@@ -33,6 +33,7 @@ class MyPreferences(context: Context) {
         private const val KEY_MOVE_BACK_BUTTON_LEFT = "darkempire78.opencalculator.MOVE_BACK_BUTTON_LEFT"
         private const val KEY_SHOW_ON_LOCK_SCREEN = "darkempire78.opencalculator.KEY_SHOW_ON_LOCK_SCREEN"
         private const val KEY_KEYPAD_LAYOUT = "darkempire78.opencalculator.KEYPAD_LAYOUT"
+        private const val KEY_LANDSCAPE_KEYPAD_ON_LEFT = "darkempire78.opencalculator.LANDSCAPE_KEYPAD_ON_LEFT"
 
         // 本地语音（AudioTrack + assets PCM），不依赖系统 TTS
         const val KEY_VOICE_ENABLED = "darkempire78.opencalculator.VOICE_ENABLED"
@@ -83,8 +84,14 @@ class MyPreferences(context: Context) {
         set(value) = preferences.edit().putBoolean(KEY_MOVE_BACK_BUTTON_LEFT, value).apply()
 
 
-    var keypadLayout = preferences.getString(KEY_KEYPAD_LAYOUT, "native")
+    var keypadLayout: String
+        get() = preferences.getString(KEY_KEYPAD_LAYOUT, "native") ?: "native"
         set(value) = preferences.edit().putString(KEY_KEYPAD_LAYOUT, value).apply()
+
+    /** 横屏下按键区是否位于左侧（默认 false：显示区在左、按键区在右）；仅由“互换布局”气泡修改并持久化。 */
+    var landscapeKeypadOnLeft: Boolean
+        get() = preferences.getBoolean(KEY_LANDSCAPE_KEYPAD_ON_LEFT, false)
+        set(value) = preferences.edit().putBoolean(KEY_LANDSCAPE_KEYPAD_ON_LEFT, value).apply()
 
     var showOnLockScreen = preferences.getBoolean(KEY_SHOW_ON_LOCK_SCREEN, true)
         set(value) = preferences.edit().putBoolean(KEY_SHOW_ON_LOCK_SCREEN, value).apply()
@@ -152,3 +159,5 @@ class MyPreferences(context: Context) {
         }
     }
 }
+
+

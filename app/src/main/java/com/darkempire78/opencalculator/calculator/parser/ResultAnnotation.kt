@@ -3,28 +3,54 @@ package com.darkempire78.opencalculator.calculator.parser
 import java.math.BigDecimal
 
 /**
- * 为计算结果生成显示用中文量级备注。
- * 备注仅用于 UI 展示，不会写入历史模型，也不参与复制/填入/导出。
+ * 为历史记录的结果生成显示用中文量级备注。
+ *
+ * 备注只参与界面显示，不写入历史模型，也不参与复制、填入、导出等纯数字操作。
+ * 量级按绝对值整数部分的位数判断：
+ * - 5 位：万
+ * - 6 位：十万
+ * - 7 位：百万
+ * - 8 位：千万
+ * - 9 位：亿
+ * - 以此类推到 20 位：千亿亿
+ * - 21 位及以上不再标注
  */
 object ResultAnnotation {
-    private val WAN = BigDecimal("10000")
-    private val YI = BigDecimal("100000000")
-    private val WAN_YI = BigDecimal("1000000000000")
-    private val YI_YI = BigDecimal("10000000000000000")
-    private val AFTER_YI_YI = BigDecimal("100000000000000000000")
+    private const val MIN_ANNOTATED_DIGITS = 5
+    private const val MAX_ANNOTATED_DIGITS = 20
 
-    /** 返回如 "(万)"、"(亿)" 的备注；不满足条件时返回 null。 */
+    private val SCALE_UNITS = arrayOf(
+        "",       // 0
+        "",       // 1
+        "",       // 2
+        "",       // 3
+        "",       // 4
+        "万",     // 5
+        "十万",   // 6
+        "百万",   // 7
+        "千万",   // 8
+        "亿",     // 9
+        "十亿",   // 10
+        "百亿",   // 11
+        "千亿",   // 12
+        "万亿",   // 13
+        "十万亿", // 14
+        "百万亿", // 15
+        "千万亿", // 16
+        "亿亿",   // 17
+        "十亿亿", // 18
+        "百亿亿", // 19
+        "千亿亿"  // 20
+    )
+
+    /** 返回如 "(万)"、"(十万)"、"(亿)" 的备注；不满足条件时返回 null。 */
     fun annotationFor(value: BigDecimal): String? {
-        val absoluteValue = value.abs()
-        val unit = when {
-            absoluteValue < WAN -> return null
-            absoluteValue < YI -> "万"
-            absoluteValue < WAN_YI -> "亿"
-            absoluteValue < YI_YI -> "万亿"
-            absoluteValue < AFTER_YI_YI -> "亿亿"
-            else -> return null
+        val integerDigits = value.abs().toBigInteger().toString().length
+        if (integerDigits < MIN_ANNOTATED_DIGITS || integerDigits > MAX_ANNOTATED_DIGITS) {
+            return null
         }
-        return "($unit)"
+        val unit = SCALE_UNITS[integerDigits]
+        return if (unit.isEmpty()) null else "($unit)"
     }
 
     /**

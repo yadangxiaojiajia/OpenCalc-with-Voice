@@ -216,6 +216,7 @@
     <string name="settings_formatting_digit_grouping">Number grouping separator</string>
     <string name="settings_formatting_digit_grouping_desc">Insert thousands separators in displayed numbers</string>
     <string name="voice_toggle_desc">Voice feedback</string>
+    <string name="swap_layout_desc">Swap layout</string>
     <string name="settings_category_about">ABOUT</string>
     <string name="settings_about_app">About app</string>
     <string name="settings_general_layout">Layout</string>
