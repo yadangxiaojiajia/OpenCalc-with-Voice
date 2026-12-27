@@ -680,26 +680,28 @@
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/voiceFab"
-            style="@style/Widget.Material3.FloatingActionButton.Surface"
+            style="@style/Widget.Material3.FloatingActionButton.Small.Surface"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="8dp"
             android:contentDescription="@string/voice_toggle_desc"
-            app:fabSize="mini"
-            app:maxImageSize="24dp"
             app:srcCompat="@drawable/ic_fab_voice"
+            app:elevation="2dp"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
+            app:pressedTranslationZ="2dp"
             app:useCompatPadding="false" />
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/menuButton"
-            style="@style/Widget.Material3.FloatingActionButton.Surface"
+            style="@style/Widget.Material3.FloatingActionButton.Small.Surface"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:contentDescription="@string/menu_settings"
             android:onClick="openSettings"
-            app:fabSize="mini"
-            app:maxImageSize="24dp"
             app:srcCompat="@drawable/ic_fab_menu"
+            app:elevation="2dp"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
+            app:pressedTranslationZ="2dp"
             app:useCompatPadding="false" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

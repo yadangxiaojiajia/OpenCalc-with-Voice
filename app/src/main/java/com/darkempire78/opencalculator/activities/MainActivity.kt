@@ -2265,7 +2265,7 @@ class MainActivity : AppCompatActivity() {
         val menu = binding.menuButton
         val voice = binding.voiceFab ?: swapFab
         val order = if (keypadOnLeft) listOf(swapFab, voice, menu) else listOf(menu, voice, swapFab)
-        val gap = (4 * density).toInt()
+        val gap = (8 * density).toInt()
         bubbleBar.removeAllViews()
         order.forEachIndexed { index, view ->
             val lp = view.layoutParams as? LinearLayout.LayoutParams
