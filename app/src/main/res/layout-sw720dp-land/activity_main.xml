@@ -9,9 +9,10 @@
 
     <!--
         横屏两栏布局：
-        - 显示栏（historyCalcPanel）：实时计算区（上，内联显示） + 历史记录区（下，常驻可滚动）
+        - 显示栏（historyCalcPanel）：实时计算区（上，内联显示） + 历史记录区（下，常驻可滚动，最新记录在最上方，旧记录向下排列）
         - 按键栏（constraintLayout2）：4 列 8 行按键，铺满整栏高度
         默认显示栏在左、按键栏在右；点击“互换布局”气泡后左右互换。
+        横屏不提供下拉展开全屏历史功能（仅竖屏保留）。
         三个气泡悬浮球位于显示栏左上角（实时计算区左侧）；实时计算区起始内边距预留气泡宽度，避免长文本与气泡重叠。
     -->
 
@@ -116,50 +117,6 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent" />
-
-        <!-- 可下拉展开的全屏历史记录区域：仅覆盖显示栏，不遮挡按键栏 -->
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/fullscreenHistoryOverlay"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:background="?attr/foreground_color"
-            android:clickable="true"
-            android:elevation="16dp"
-            android:focusable="true"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/fullscreenHistoryRecyclerView"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="?attr/foreground_color"
-                android:clipToPadding="false"
-                android:paddingTop="4dp"
-                android:paddingBottom="2dp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                android:id="@+id/fullscreenNoHistoryText"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="?attr/foreground_color"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:text="@string/no_history_available"
-                android:textColor="?attr/text_color"
-                android:textSize="@dimen/history_text_size"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

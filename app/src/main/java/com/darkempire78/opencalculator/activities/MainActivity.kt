@@ -202,15 +202,16 @@ class MainActivity : AppCompatActivity() {
         binding.pointButton.setImageResource(if (decimalSeparatorSymbol == ",") R.drawable.comma else R.drawable.dot)
 
         // Set history
-        // 竖屏：历史从底部向上堆叠（贴近实时计算区）；横屏：历史从顶部向下堆叠（实时计算区在顶部，历史紧接其下向下排列）
-        val stackHistoryFromEnd =
-            resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        // 竖屏：历史从底部向上堆叠（贴近实时计算区），旧记录在上、新记录追加在下方；
+        // 横屏：历史从顶部向下排列，最新记录在最上方，旧记录在下方，超出历史区高度后旧记录移出可视区。
+        val isLandscapeLayout =
+            resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         historyLayoutMgr = LinearLayoutManager(
             this,
             LinearLayoutManager.VERTICAL,
-            false
+            isLandscapeLayout
         ).apply {
-            stackFromEnd = stackHistoryFromEnd
+            stackFromEnd = true
         }
         binding.historyRecylcleView.layoutManager = historyLayoutMgr
         historyAdapter = HistoryAdapter(
@@ -235,7 +236,7 @@ class MainActivity : AppCompatActivity() {
                 LinearLayoutManager.VERTICAL,
                 false
             ).apply {
-                stackFromEnd = stackHistoryFromEnd
+                stackFromEnd = true
             }
             recyclerView.adapter = historyAdapter
         }
@@ -902,6 +903,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun installHistoryPullGesture() {
+        // 横屏布局不提供全屏历史浮层，也就不安装下拉展开手势
+        if (binding.fullscreenHistoryOverlay == null) return
         val recyclerView = binding.historyRecylcleView
         val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
         var startY = 0f
