@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="history_note_insert_datetime">日期+時間</string>
+    <string name="history_note_datetime_format">%1$d年%2$d月%3$d號%4$02d:%5$02d</string>
     <string name="app_name_display">計算機</string>
     <!-- App Menu -->
     <string name="settings_general_theme">主題</string>

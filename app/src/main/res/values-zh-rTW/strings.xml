@@ -51,6 +51,8 @@
     <string name="about_other_license">許可證 GPL 3.0</string>
     <string name="copied_result">已複製結果</string>
     <string name="copied_history_result">已複製歷史結果</string>
+    <string name="history_note_insert_datetime">日期+時間</string>
+    <string name="history_note_datetime_format">%1$d年%2$d月%3$d號%4$02d:%5$02d</string>
     <string name="settings_general_split_parenthesis_button">將括號按鈕拆分為兩個按鈕</string>
     <string name="settings_category_formatting">格式化</string>
     <string name="settings_general_split_parenthesis_button_desc">移除「AC」按鈕以將括號按鈕拆分為兩個按鈕</string>

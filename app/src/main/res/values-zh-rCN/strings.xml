@@ -116,6 +116,8 @@
     <string name="history_note_action_edit">编辑</string>
     <string name="history_note_action_delete">删除</string>
     <string name="history_note_edit_dialog_title">编辑备注</string>
+    <string name="history_note_insert_datetime">日期+时间</string>
+    <string name="history_note_datetime_format">%1$d年%2$d月%3$d号%4$02d:%5$02d</string>
     <string name="settings_formatting_digit_grouping">数字分隔符</string>
     <string name="settings_formatting_digit_grouping_desc">在显示数字时插入千位分隔符</string>
     <string name="voice_toggle_desc">语音播报</string>

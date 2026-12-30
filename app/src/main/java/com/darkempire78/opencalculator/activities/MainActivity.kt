@@ -80,6 +80,7 @@ import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
+import java.util.Calendar
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
@@ -473,10 +474,14 @@ class MainActivity : AppCompatActivity() {
                 else R.string.history_note_dialog_title
             )
             .setView(dialogView)
+            .setNeutralButton(R.string.history_note_insert_datetime, null)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null)
             .create()
         dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
+                insertDateTimeAtCursor(input)
+            }
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
                 val note = input.text?.toString()?.trim().orEmpty()
                 if (note.isEmpty()) {
@@ -492,6 +497,29 @@ class MainActivity : AppCompatActivity() {
             }
         }
         dialog.show()
+    }
+
+    // 在备注输入框当前光标位置插入“日期+时间”，例如：2026年10月1号19:45
+    private fun insertDateTimeAtCursor(input: EditText) {
+        val calendar = Calendar.getInstance()
+        val stamp = getString(
+            R.string.history_note_datetime_format,
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH) + 1,
+            calendar.get(Calendar.DAY_OF_MONTH),
+            calendar.get(Calendar.HOUR_OF_DAY),
+            calendar.get(Calendar.MINUTE)
+        )
+        val editable = input.text ?: return
+        val selectionStart = input.selectionStart
+        val selectionEnd = input.selectionEnd
+        val hasSelection = selectionStart >= 0 && selectionEnd >= 0
+        val start = (if (hasSelection) minOf(selectionStart, selectionEnd) else editable.length)
+            .coerceIn(0, editable.length)
+        val end = (if (hasSelection) maxOf(selectionStart, selectionEnd) else editable.length)
+            .coerceIn(0, editable.length)
+        editable.replace(start, end, stamp)
+        input.setSelection((start + stamp.length).coerceAtMost(editable.length))
     }
 
     private fun showHistoryNoteActionBubble(anchor: View, noteElement: History, touchX: Float, touchY: Float) {
