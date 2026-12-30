@@ -214,4 +214,14 @@
     <string name="settings_general_layout">Layout</string>
     <string name="settings_general_layout_native">Native layout</string>
     <string name="settings_general_layout_square">Square layout</string>
+    <!-- History archives -->
+    <string name="history_archive_save">Save</string>
+    <string name="history_archive_load">Load</string>
+    <string name="history_archive_insert_datetime">Time + date</string>
+    <string name="history_archive_name_hint">Enter archive name</string>
+    <string name="history_archive_name_empty_error">Archive name cannot be empty</string>
+    <string name="history_archive_name_duplicate_error">An archive with this name already exists</string>
+    <string name="history_archive_empty">No archives</string>
+    <string name="history_archive_saved_toast">Saved: %1$s</string>
+    <string name="history_archive_loaded_toast">Loaded: %1$s</string>
 </resources>

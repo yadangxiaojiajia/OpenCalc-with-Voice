@@ -45,4 +45,13 @@
     <string name="about_made_in_france">在法國用 ❤️ 製造</string>
     <string name="settings_formatting_precision">小數位準確性</string>
     <string name="about_other_privacy_policy">隱私政策</string>
+    <string name="history_archive_save">存檔</string>
+    <string name="history_archive_load">讀檔</string>
+    <string name="history_archive_insert_datetime">時間+日期</string>
+    <string name="history_archive_name_hint">請輸入存檔名稱</string>
+    <string name="history_archive_name_empty_error">存檔名稱不能為空</string>
+    <string name="history_archive_name_duplicate_error">已存在同名存檔</string>
+    <string name="history_archive_empty">暫無存檔</string>
+    <string name="history_archive_saved_toast">已存檔：%1$s</string>
+    <string name="history_archive_loaded_toast">已讀檔：%1$s</string>
 </resources>

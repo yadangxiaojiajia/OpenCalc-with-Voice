@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate.*
 import androidx.preference.PreferenceManager
 import com.darkempire78.opencalculator.history.History
+import com.darkempire78.opencalculator.history.HistoryArchive
 import com.darkempire78.opencalculator.util.SpeechRatePreference
 import com.google.gson.Gson
 
@@ -18,6 +19,7 @@ class MyPreferences(context: Context) {
 
         private const val KEY_VIBRATION_STATUS = "darkempire78.opencalculator.KEY_VIBRATION_STATUS"
         private const val KEY_HISTORY = "darkempire78.opencalculator.HISTORY_ELEMENTS"
+        private const val KEY_HISTORY_ARCHIVES = "darkempire78.opencalculator.HISTORY_ARCHIVES"
         private const val KEY_PREVENT_PHONE_FROM_SLEEPING = "darkempire78.opencalculator.PREVENT_PHONE_FROM_SLEEPING"
         private const val KEY_HISTORY_SIZE = "darkempire78.opencalculator.HISTORY_SIZE"
         private const val KEY_SCIENTIFIC_MODE_ENABLED_BY_DEFAULT = "darkempire78.opencalculator.SCIENTIFIC_MODE_ENABLED_BY_DEFAULT"
@@ -141,6 +143,30 @@ class MyPreferences(context: Context) {
             history2.removeAt(0)
         }
         MyPreferences(ctx).history = gson.toJson(history2) // Convert to json
+    }
+
+    /** 历史存档列表（最新保存的排在最前）。 */
+    fun getHistoryArchives(): MutableList<HistoryArchive> {
+        val json = preferences.getString(KEY_HISTORY_ARCHIVES, null) ?: return mutableListOf()
+        return try {
+            Gson().fromJson(json, Array<HistoryArchive>::class.java).asList().toMutableList()
+        } catch (e: Exception) {
+            mutableListOf()
+        }
+    }
+
+    /** 保存一个存档；同名存档由调用方提前拦截，这里按名称覆盖。 */
+    fun saveHistoryArchive(archive: HistoryArchive) {
+        val archives = getHistoryArchives()
+        archives.removeAll { it.name == archive.name }
+        archives.add(0, archive)
+        preferences.edit().putString(KEY_HISTORY_ARCHIVES, Gson().toJson(archives)).apply()
+    }
+
+    /** 用存档快照完整替换当前历史（不做历史上限裁剪，确保与存档一致）。 */
+    fun replaceHistoryWithSnapshot(items: List<History>) {
+        val snapshot = items.map { it.copy() }
+        history = Gson().toJson(snapshot)
     }
 
     fun getHistoryElementById(id: String): History? {

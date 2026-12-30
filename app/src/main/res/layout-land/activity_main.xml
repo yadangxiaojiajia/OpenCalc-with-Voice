@@ -35,7 +35,7 @@
             android:background="?attr/foreground_color"
             android:clipToPadding="false"
             android:paddingTop="4dp"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toTopOf="@+id/historyArchiveBar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/displayScrollView" />
@@ -51,7 +51,7 @@
             android:textColor="?attr/text_color"
             android:textSize="@dimen/history_text_size"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toTopOf="@+id/historyArchiveBar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/displayScrollView" />
@@ -114,10 +114,21 @@
             android:textColor="?attr/text_third_color"
             android:textSize="20sp"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toTopOf="@+id/historyArchiveBar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent" />
 
+
+        <!-- 滑动到最早的历史记录时显示：存档 / 读档 -->
+        <include
+            android:id="@+id/historyArchiveBar"
+            layout="@layout/history_archive_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:visibility="invisible"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- 按键栏：4 列 × 8 行，铺满整栏高度；普通模式隐藏 scientistModeRow1/2/3 后 5 行铺满 -->

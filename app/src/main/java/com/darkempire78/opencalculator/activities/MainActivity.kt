@@ -73,6 +73,7 @@ import com.darkempire78.opencalculator.calculator.syntax_error
 import com.darkempire78.opencalculator.databinding.ActivityMainBinding
 import com.darkempire78.opencalculator.history.History
 import com.darkempire78.opencalculator.history.HistoryAdapter
+import com.darkempire78.opencalculator.history.HistoryArchive
 import com.darkempire78.opencalculator.util.LocalVoiceSpeaker
 import com.darkempire78.opencalculator.util.NumberSpeaker
 import com.darkempire78.opencalculator.util.ScientificMode
@@ -251,6 +252,7 @@ class MainActivity : AppCompatActivity() {
         updateVoiceFabState()
         installHistoryPullGesture()
         installFullscreenHistoryDismissGesture()
+        installHistoryArchiveButtons()
 
         setSwipeTouchHelperForRecyclerView()
         scrollHistoryToBottom()
@@ -528,6 +530,136 @@ class MainActivity : AppCompatActivity() {
             .coerceIn(0, editable.length)
         editable.replace(start, end, stamp)
         input.setSelection((start + stamp.length).coerceAtMost(editable.length))
+    }
+
+    // 历史底部“存档 / 读档”操作栏：竖屏在全屏历史浮层内，横屏在显示栏底部
+    private fun installHistoryArchiveButtons() {
+        binding.fullscreenHistoryArchiveBar?.let { bar ->
+            bar.historyArchiveSaveButton.setOnClickListener { showHistoryArchiveSaveDialog() }
+            bar.historyArchiveLoadButton.setOnClickListener { showHistoryArchiveLoadDialog() }
+        }
+        binding.historyArchiveBar?.let { bar ->
+            bar.historyArchiveSaveButton.setOnClickListener { showHistoryArchiveSaveDialog() }
+            bar.historyArchiveLoadButton.setOnClickListener { showHistoryArchiveLoadDialog() }
+        }
+        if (binding.fullscreenHistoryOverlay == null) {
+            // 横屏：滑动到最早的历史记录（列表底部）时显示操作栏
+            binding.historyRecylcleView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    updateLandscapeHistoryArchiveBar()
+                }
+            })
+        }
+    }
+
+    private fun updateLandscapeHistoryArchiveBar() {
+        val bar = binding.historyArchiveBar?.root ?: return
+        binding.historyRecylcleView.post {
+            val historyDisabled = MyPreferences(this).historySize!!.toInt() == 0
+            val atEarliest = historyAdapter.itemCount > 0 &&
+                !binding.historyRecylcleView.canScrollVertically(1)
+            // 用 INVISIBLE 而不是 GONE：保持列表视口高度不变，避免显示/隐藏切换时滚动范围变化造成循环布局
+            val target = if (atEarliest && !historyDisabled) View.VISIBLE else View.INVISIBLE
+            if (bar.visibility != target) bar.visibility = target
+        }
+    }
+
+    private fun showHistoryArchiveSaveDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.history_archive_save_dialog, null)
+        val input = dialogView.findViewById<EditText>(R.id.history_archive_name_input)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.history_archive_save)
+            .setView(dialogView)
+            .setNeutralButton(R.string.history_archive_insert_datetime, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
+                insertDateTimeAtCursor(input)
+            }
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val name = input.text?.toString()?.trim().orEmpty()
+                val prefs = MyPreferences(this)
+                when {
+                    name.isEmpty() -> {
+                        input.error = getString(R.string.history_archive_name_empty_error)
+                    }
+                    prefs.getHistoryArchives().any { it.name == name } -> {
+                        input.error = getString(R.string.history_archive_name_duplicate_error)
+                    }
+                    else -> {
+                        prefs.saveHistoryArchive(
+                            HistoryArchive(
+                                name = name,
+                                savedAt = System.currentTimeMillis(),
+                                items = historyAdapter.snapshot().map { it.copy() }
+                            )
+                        )
+                        Toast.makeText(
+                            this,
+                            getString(R.string.history_archive_saved_toast, name),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        dialog.dismiss()
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showHistoryArchiveLoadDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.history_archive_load_dialog, null)
+        val scroll = dialogView.findViewById<MaxHeightScrollView>(R.id.history_archive_scroll)
+        val container = dialogView.findViewById<LinearLayout>(R.id.history_archive_list_container)
+        val emptyText = dialogView.findViewById<TextView>(R.id.history_archive_empty_text)
+        scroll.maxHeight = (320f * resources.displayMetrics.density).toInt()
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.history_archive_load)
+            .setView(dialogView)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+
+        val archives = MyPreferences(this).getHistoryArchives()
+        if (archives.isEmpty()) {
+            scroll.visibility = View.GONE
+            emptyText.visibility = View.VISIBLE
+        } else {
+            scroll.visibility = View.VISIBLE
+            emptyText.visibility = View.GONE
+            archives.forEach { archive ->
+                val row = layoutInflater.inflate(
+                    R.layout.history_archive_item,
+                    container,
+                    false
+                ) as TextView
+                row.text = archive.name
+                row.setOnClickListener {
+                    dialog.dismiss()
+                    restoreHistoryArchive(archive)
+                }
+                container.addView(row)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun restoreHistoryArchive(archive: HistoryArchive) {
+        val prefs = MyPreferences(this)
+        prefs.replaceHistoryWithSnapshot(archive.items)
+        lastLoadedHistoryRaw = prefs.historyRaw
+        lastLoadedHistorySize = prefs.historySize
+        historyAdapter.reloadHistory()
+        checkEmptyHistoryForNoHistoryLabel()
+        scrollHistoryToBottom()
+        updateLandscapeHistoryArchiveBar()
+        Toast.makeText(
+            this,
+            getString(R.string.history_archive_loaded_toast, archive.name),
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun showHistoryNoteActionBubble(anchor: View, noteElement: History, touchX: Float, touchY: Float) {
@@ -923,7 +1055,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun historyExpandedHeight(): Int {
         // 竖屏：浮层父容器是根布局（覆盖整屏）；横屏：浮层在显示栏内（只覆盖显示栏）。
-        val parentHeight = (binding.fullscreenHistoryOverlay?.parent as? View)?.height ?: 0
+        // 父容器带有状态栏/导航栏 padding 时需扣除，否则底部操作栏会被裁到屏幕外。
+        val parent = binding.fullscreenHistoryOverlay?.parent as? View
+        val parentHeight = parent?.let { it.height - it.paddingTop - it.paddingBottom } ?: 0
         return parentHeight.takeIf { it > 0 }
             ?: binding.mainConstraintLayout.height.takeIf { it > 0 }
             ?: resources.displayMetrics.heightPixels
@@ -944,6 +1078,10 @@ class MainActivity : AppCompatActivity() {
         } else {
             overlay.visibility = View.GONE
         }
+        // 竖屏全屏历史完全展开时才显示底部“存档 / 读档”操作栏
+        val fullyExpanded = clampedHeight > 0 && clampedHeight >= historyExpandedHeight()
+        binding.fullscreenHistoryArchiveBar?.root?.visibility =
+            if (fullyExpanded) View.VISIBLE else View.GONE
     }
 
     private fun beginHistoryExpansion(initialHeight: Int) {
@@ -1173,6 +1311,7 @@ class MainActivity : AppCompatActivity() {
         if (lastPosition < 0) return
         binding.historyRecylcleView.scrollToPosition(lastPosition)
         binding.fullscreenHistoryRecyclerView?.scrollToPosition(lastPosition)
+        updateLandscapeHistoryArchiveBar()
     }
 
     private fun deleteElementFromHistory(position: Int) {
@@ -2625,6 +2764,7 @@ class MainActivity : AppCompatActivity() {
         historyAdapter.reloadHistory()
         lastLoadedHistoryRaw = prefs.historyRaw
         lastLoadedHistorySize = prefs.historySize
+        updateLandscapeHistoryArchiveBar()
     }
 
     fun checkEmptyHistoryForNoHistoryLabel() {
@@ -2634,6 +2774,7 @@ class MainActivity : AppCompatActivity() {
             binding.noHistoryText.visibility = View.GONE
             binding.fullscreenHistoryRecyclerView?.visibility = View.GONE
             binding.fullscreenNoHistoryText?.visibility = View.GONE
+            binding.historyArchiveBar?.root?.visibility = View.INVISIBLE
             if (isHistoryExpansionVisible()) collapseHistoryExpansion()
             return
         }
@@ -2645,6 +2786,7 @@ class MainActivity : AppCompatActivity() {
             if (isEmpty) View.GONE else View.VISIBLE
         binding.fullscreenNoHistoryText?.visibility =
             if (isEmpty) View.VISIBLE else View.GONE
+        updateLandscapeHistoryArchiveBar()
     }
 
     private fun manageScientificMode(scientificModeTypes: ScientificModeTypes) {

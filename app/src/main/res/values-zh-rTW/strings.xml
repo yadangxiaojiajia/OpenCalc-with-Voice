@@ -88,4 +88,13 @@
     <string name="no_history_available">無歷史紀錄</string>
     <string name="show_on_lock_screen">在鎖定畫面上顯示</string>
     <string name="keep_the_calculator_visible_on_your_lock_screen_for_quick_and_easy_access_disable_to_hide_it_when_your_screen_is_locked">讓計算機顯示在鎖定螢幕上，以便快速輕鬆存取。停用後，螢幕鎖定時會隱藏計算器。</string>
+    <string name="history_archive_save">存檔</string>
+    <string name="history_archive_load">讀檔</string>
+    <string name="history_archive_insert_datetime">時間+日期</string>
+    <string name="history_archive_name_hint">請輸入存檔名稱</string>
+    <string name="history_archive_name_empty_error">存檔名稱不能為空</string>
+    <string name="history_archive_name_duplicate_error">已存在同名存檔</string>
+    <string name="history_archive_empty">暫無存檔</string>
+    <string name="history_archive_saved_toast">已存檔：%1$s</string>
+    <string name="history_archive_loaded_toast">已讀檔：%1$s</string>
 </resources>

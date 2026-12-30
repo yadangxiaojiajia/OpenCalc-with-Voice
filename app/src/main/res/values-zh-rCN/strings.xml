@@ -127,4 +127,13 @@
     <string name="settings_general_layout">布局</string>
     <string name="settings_general_layout_native">安卓原生布局</string>
     <string name="settings_general_layout_square">方块布局</string>
+    <string name="history_archive_save">存档</string>
+    <string name="history_archive_load">读档</string>
+    <string name="history_archive_insert_datetime">时间+日期</string>
+    <string name="history_archive_name_hint">请输入存档名称</string>
+    <string name="history_archive_name_empty_error">存档名称不能为空</string>
+    <string name="history_archive_name_duplicate_error">已存在同名存档</string>
+    <string name="history_archive_empty">暂无存档</string>
+    <string name="history_archive_saved_toast">已存档：%1$s</string>
+    <string name="history_archive_loaded_toast">已读档：%1$s</string>
 </resources>

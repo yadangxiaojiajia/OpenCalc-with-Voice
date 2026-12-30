@@ -250,6 +250,20 @@
         <item name="android:textSize">14sp</item>
     </style>
 
+    <!-- 历史底部操作栏按钮（存档 / 读档） -->
+    <style name="HistoryArchiveBarButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">?attr/text_color</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
     <style name="HistoryActionPopupAnimation" parent="">
         <item name="android:windowEnterAnimation">@anim/history_bubble_enter</item>
         <item name="android:windowExitAnimation">@anim/history_bubble_exit</item>
