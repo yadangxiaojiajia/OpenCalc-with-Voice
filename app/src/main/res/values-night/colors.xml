@@ -17,5 +17,9 @@
     <color name="switch_primary_color">#0070BC</color>
     <color name="switch_on_primary_color">#393939</color>
     <color name="switch_surface_variant_color">#636363</color>
+    <!-- 设置页次要文字（摘要/分类标题）：#535353 底上达到 4.79:1 -->
+    <color name="settings_text_secondary_color">#CCCCCC</color>
+    <!-- 深色开关关闭态描边与滑块 -->
+    <color name="switch_off_outline_color">#CCCCCC</color>
     <color name="history_note_text_color">#66BB6A</color>
 </resources>

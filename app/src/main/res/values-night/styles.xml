@@ -5,12 +5,25 @@
         <item name="android:windowLightStatusBar" tools:ignore="NewApi">false</item>
         <item name="android:windowLightNavigationBar" tools:ignore="NewApi">false</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+        <!-- 深色设置页底色与主界面一致（#535353），次要文字提亮到 #CCCCCC 以满足 4.5:1 可读性 -->
+        <item name="settings_background_color">@color/foreground_color</item>
+        <item name="settings_text_secondary_color">@color/settings_text_secondary_color</item>
+    </style>
+
+    <!-- 深色开关：开=主界面符号键蓝(#0070BC)+反白滑块；关=主界面按键底(#333333)+浅灰描边/滑块 -->
+    <style name="ThemeOverlay.App.Switch" parent="">
+        <item name="colorPrimary">@color/switch_primary_color</item>
+        <item name="colorOnPrimary">@color/text_color</item>
+        <item name="colorSurfaceContainerHighest">@color/button_color</item>
+        <item name="colorSurfaceVariant">@color/button_color</item>
+        <item name="colorOutline">@color/switch_off_outline_color</item>
     </style>
 
     <style name="MaterialYouTheme" parent="AppTheme">
         <item name="android:statusBarColor">@color/material_dynamic_secondary20</item>
 
         <item name="foreground_color">@color/material_dynamic_secondary20</item>
+        <item name="settings_background_color">@color/material_dynamic_secondary20</item>
         <item name="popup_background_color">@color/material_dynamic_secondary30</item>
         <item name="history_background_color">@color/material_dynamic_secondary10</item>
 
@@ -35,8 +48,9 @@
 
     <style name="ThemeOverlay.App.Switch.Dark" parent="">
         <item name="colorPrimary">@color/material_dynamic_primary60</item> <!-- Switch On Color -->
-        <item name="colorSurfaceVariant">@color/switch_surface_variant_color</item><!-- Switch Off Color -->-->
         <item name="colorOnPrimary">@color/switch_on_primary_color</item>
-        <item name="colorOutline">@color/switch_on_primary_color</item>
+        <item name="colorSurfaceContainerHighest">@color/material_dynamic_neutral20</item><!-- Switch Off Track，与主界面按键同色 -->
+        <item name="colorSurfaceVariant">@color/material_dynamic_neutral20</item>
+        <item name="colorOutline">@color/material_dynamic_neutral80</item>
     </style>
 </resources>

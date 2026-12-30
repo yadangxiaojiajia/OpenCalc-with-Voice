@@ -11,6 +11,7 @@ import android.widget.RadioGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.preference.Preference
@@ -67,11 +68,18 @@ class SettingsActivity : AppCompatActivity() {
                 animate().alpha(1f).setDuration(120L).start()
             }
         }
-        // Change the status bar color
-        if (MyPreferences(this).theme == 1) { // Amoled theme
-            window.statusBarColor = ContextCompat.getColor(this, R.color.amoled_background_color)
-        } else {
-            window.statusBarColor = ContextCompat.getColor(this, R.color.background_color)
+        // 状态栏/导航栏与页面底色一致（深色下即主界面底色），避免出现独立色带
+        val settingsBackground = resolveThemeColor(
+            R.attr.settings_background_color,
+            R.color.background_color
+        )
+        window.statusBarColor = settingsBackground
+        window.navigationBarColor = settingsBackground
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(settingsBackground))
+        val lightBackground = androidx.core.graphics.ColorUtils.calculateLuminance(settingsBackground) > 0.5
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBackground
+            isAppearanceLightNavigationBars = lightBackground
         }
 
         // back button（与进入设置时的无动画跳转对称，避免主题切换后返回动画叠加重建）
@@ -86,6 +94,13 @@ class SettingsActivity : AppCompatActivity() {
             }
         })
 
+    }
+
+    private fun resolveThemeColor(attrRes: Int, fallbackRes: Int): Int {
+        val a = theme.obtainStyledAttributes(intArrayOf(attrRes))
+        val color = a.getColor(0, ContextCompat.getColor(this, fallbackRes))
+        a.recycle()
+        return color
     }
 
     class SettingsFragment : PreferenceFragmentCompat() {

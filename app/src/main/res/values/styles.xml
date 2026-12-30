@@ -41,6 +41,61 @@
 
         <item name="materialSwitchStyle">@style/Widget.App.Switch</item>
         <item name="actionFabElevation">2dp</item>
+
+        <!-- 设置页：浅色沿用原白底；深色在 values-night 中改为主界面底色（foreground_color） -->
+        <item name="settings_background_color">@color/background_color</item>
+        <item name="settings_text_secondary_color">@color/text_second_color</item>
+        <item name="preferenceTheme">@style/AppPreferenceThemeOverlay</item>
+    </style>
+
+    <!-- 设置页偏好主题：沿用原生 PreferenceThemeOverlay，仅将行文字与分类标题绑定到应用配色 -->
+    <style name="AppPreferenceThemeOverlay" parent="PreferenceThemeOverlay">
+        <item name="preferenceCategoryTitleTextColor">?attr/settings_text_secondary_color</item>
+        <item name="preferenceStyle">@style/AppPreference.Material</item>
+        <item name="checkBoxPreferenceStyle">@style/AppPreference.CheckBoxPreference.Material</item>
+        <item name="dialogPreferenceStyle">@style/AppPreference.DialogPreference.Material</item>
+        <item name="dropdownPreferenceStyle">@style/AppPreference.DropDown.Material</item>
+        <item name="editTextPreferenceStyle">@style/AppPreference.DialogPreference.EditTextPreference.Material</item>
+        <item name="preferenceScreenStyle">@style/AppPreference.PreferenceScreen.Material</item>
+        <item name="seekBarPreferenceStyle">@style/AppPreference.SeekBarPreference.Material</item>
+        <item name="switchPreferenceCompatStyle">@style/AppPreference.SwitchPreferenceCompat.Material</item>
+        <item name="switchPreferenceStyle">@style/AppPreference.SwitchPreference.Material</item>
+    </style>
+
+    <style name="AppPreference.Material" parent="Preference.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
+    </style>
+
+    <style name="AppPreference.CheckBoxPreference.Material" parent="Preference.CheckBoxPreference.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
+    </style>
+
+    <style name="AppPreference.DialogPreference.Material" parent="Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
+    </style>
+
+    <style name="AppPreference.DropDown.Material" parent="Preference.DropDown.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
+    </style>
+
+    <style name="AppPreference.DialogPreference.EditTextPreference.Material" parent="Preference.DialogPreference.EditTextPreference.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
+    </style>
+
+    <style name="AppPreference.PreferenceScreen.Material" parent="Preference.PreferenceScreen.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
+    </style>
+
+    <style name="AppPreference.SeekBarPreference.Material" parent="Preference.SeekBarPreference.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
+    </style>
+
+    <style name="AppPreference.SwitchPreferenceCompat.Material" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
+    </style>
+
+    <style name="AppPreference.SwitchPreference.Material" parent="Preference.SwitchPreference.Material">
+        <item name="android:layout">@layout/app_preference_material</item>
     </style>
 
     <!-- 悬浮操作球配色直接绑定数字键 1：@drawable/circle 用 ?attr/button_color，按键文字用 ?attr/text_color -->
@@ -87,6 +142,9 @@
         <item name="colorPrimary">@color/amoled_switch_primary_color</item> <!-- Switch On Color -->
         <item name="colorOnPrimary">@color/amoled_switch_on_primary_color</item>
         <item name="actionFabElevation">0dp</item>
+        <item name="settings_background_color">@color/amoled_background_color</item>
+        <item name="settings_text_secondary_color">@color/amoled_text_second_color</item>
+        <item name="preferenceTheme">@style/AppPreferenceThemeOverlay</item>
     </style>
 
     <!-- Material You theme. Overrides some colors of the Default theme -->
