@@ -68,10 +68,15 @@ jobs:
           TAG: ${{ inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
           APK: ${{ steps.prep.outputs.apk }}
         run: |
+          NOTES=$(git for-each-ref "refs/tags/${TAG}" --format='%(contents)' | sed '/^-----BEGIN PGP SIGNATURE-----/,$d')
+          if [ -z "$NOTES" ]; then
+            NOTES="OpenCalc-with-Voice ${TAG} 自动构建产物（Debug APK）。"
+          fi
+          NOTES="${NOTES}"$'\n\n'"由 GitHub Actions 自动构建的 Debug APK：$(basename "$APK")"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
             gh release create "$TAG" "$APK" \
               --title "OpenCalc-with-Voice ${TAG}" \
-              --notes "第一个版本：基于 ${TAG}（原版）源码，由 GitHub Actions 自动构建的 Debug APK（versionName 3.2.1，versionCode 54）。"
+              --notes "$NOTES"
           fi

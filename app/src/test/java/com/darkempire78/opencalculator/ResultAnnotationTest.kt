@@ -11,7 +11,7 @@ class ResultAnnotationTest {
     fun thresholdsCoverChineseMagnitudeUnits() {
         assertNull(ResultAnnotation.annotationFor(BigDecimal("9999.99")))
         assertEquals("(万)", ResultAnnotation.annotationFor(BigDecimal("10000")))
-        assertEquals("(万)", ResultAnnotation.annotationFor(BigDecimal("99999999.99")))
+        assertEquals("(千万)", ResultAnnotation.annotationFor(BigDecimal("99999999.99")))
         assertEquals("(亿)", ResultAnnotation.annotationFor(BigDecimal("100000000")))
         assertEquals("(万亿)", ResultAnnotation.annotationFor(BigDecimal("1000000000000")))
         assertEquals("(亿亿)", ResultAnnotation.annotationFor(BigDecimal("10000000000000000")))
@@ -32,7 +32,7 @@ class ResultAnnotationTest {
             ResultAnnotation.annotationForDisplay("10,000.00", ".", ",")
         )
         assertEquals(
-            "(亿)",
+            "(十亿)",
             ResultAnnotation.annotationForDisplay("1.234.567.890,12", ",", ".")
         )
         assertEquals(
