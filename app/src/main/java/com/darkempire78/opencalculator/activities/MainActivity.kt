@@ -18,7 +18,12 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.StaticLayout
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MenuItem
@@ -696,22 +701,35 @@ class MainActivity : AppCompatActivity() {
         dismissHistoryActionPopup()
         val content = layoutInflater.inflate(R.layout.history_sum_result_popup, null)
         content.findViewById<TextView>(R.id.history_sum_result_title).text = title
-        content.findViewById<TextView>(R.id.history_sum_result_process).text = formatHistoryProcess(values)
-        content.findViewById<TextView>(R.id.history_sum_result_value).text =
-            "= ${formatHistoryValue(sum)}"
-        val magnitudeView = content.findViewById<TextView>(R.id.history_sum_result_magnitude)
-        val annotation = ResultAnnotation.annotationFor(sum)
-        if (annotation == null) {
-            magnitudeView.visibility = View.GONE
-        } else {
-            magnitudeView.text = annotation
-            magnitudeView.visibility = View.VISIBLE
-        }
+        val processView = content.findViewById<TextView>(R.id.history_sum_result_process)
+        val processText = formatHistoryProcess(values)
+        processView.text = processText
+        val resultView = content.findViewById<TextView>(R.id.history_sum_result_value)
+        val resultText = buildHistorySumResultText(sum)
+        resultView.text = resultText
 
         val density = resources.displayMetrics.density
-        val popupWidth = (240f * density).toInt()
+        val horizontalPadding = (28f * density).toInt()
+        val minBubbleWidth = (240f * density).toInt()
+        val screenWidth = resources.displayMetrics.widthPixels
+        val maxBubbleWidth = maxOf(
+            minBubbleWidth,
+            minOf((360f * density).toInt(), screenWidth - (32f * density).toInt())
+        )
+        val baseInnerWidth = minBubbleWidth - horizontalPadding
+        // 量级与结果尽量同行：气泡至少容纳整行结果；过程较多时按两行所需宽度适当加宽（上限 360dp）
+        val resultLineWidth = measureSingleLineTextWidth(resultText, resultView.paint) + horizontalPadding
+        val processSingleLineWidth = measureSingleLineTextWidth(processText, processView.paint)
+        var popupWidth = minBubbleWidth
+        if (processSingleLineWidth > baseInnerWidth * 2) {
+            val twoLineWidth = (processSingleLineWidth + 1) / 2 + horizontalPadding
+            popupWidth = maxOf(popupWidth, minOf(twoLineWidth, maxBubbleWidth))
+        }
+        if (resultLineWidth > popupWidth) {
+            popupWidth = minOf(resultLineWidth, maxBubbleWidth)
+        }
         val maxPopupHeight = (resources.displayMetrics.heightPixels * 0.6f).toInt()
-        // 以固定气泡宽度测量，保证换行结果与最终显示一致
+        // 以确定的气泡宽度测量，保证换行结果与最终显示一致
         content.measure(
             View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
@@ -764,6 +782,41 @@ class MainActivity : AppCompatActivity() {
         popup.showAsDropDown(anchor, -(8f * density).toInt(), yOffset, Gravity.END)
     }
 
+    // 求和结果文本：“= 数值 (量级)”，量级用较小字号与次要文字色紧跟结果同行显示
+    private fun buildHistorySumResultText(sum: BigDecimal): CharSequence {
+        val builder = SpannableStringBuilder("= ${formatHistoryValue(sum)}")
+        val annotation = ResultAnnotation.annotationFor(sum) ?: return builder
+        builder.append(" ")
+        val annotationStart = builder.length
+        builder.append(annotation)
+        builder.setSpan(
+            RelativeSizeSpan(0.7f),
+            annotationStart,
+            builder.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        builder.setSpan(
+            ForegroundColorSpan(
+                resolveThemeColor(R.attr.text_second_color, R.color.text_second_color)
+            ),
+            annotationStart,
+            builder.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        return builder
+    }
+
+    private fun measureSingleLineTextWidth(text: CharSequence, paint: android.text.TextPaint): Int {
+        val layout = StaticLayout.Builder
+            .obtain(text, 0, text.length, paint, 100000)
+            .setIncludePad(false)
+            .build()
+        var maxWidth = 0f
+        for (line in 0 until layout.lineCount) {
+            maxWidth = maxOf(maxWidth, layout.getLineWidth(line))
+        }
+        return kotlin.math.ceil(maxWidth.toDouble()).toInt()
+    }
 
     private fun clearAllHistoryFromBubble() {
         MyPreferences(this).saveHistory(mutableListOf())

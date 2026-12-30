@@ -33,7 +33,7 @@
             android:textSize="14sp" />
     </ScrollView>
 
-    <!-- 计算结果 -->
+    <!-- 计算结果；量级作为尾部小字与结果同行显示（必要时才换行） -->
     <TextView
         android:id="@+id/history_sum_result_value"
         android:layout_width="match_parent"
@@ -42,22 +42,10 @@
         android:fontFamily="sans-serif-medium"
         android:gravity="end"
         android:includeFontPadding="false"
+        android:lineSpacingExtra="2dp"
         android:textAlignment="viewEnd"
         android:textColor="?attr/text_color"
         android:textSize="@dimen/history_item_text_size" />
-
-    <!-- 量级标注，如 (万)、(十万)、(亿)；不足 5 位整数时不显示 -->
-    <TextView
-        android:id="@+id/history_sum_result_magnitude"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="end"
-        android:textAlignment="viewEnd"
-        android:textColor="?attr/text_second_color"
-        android:textSize="14sp"
-        android:visibility="gone" />
 
     <TextView
         android:id="@+id/history_sum_result_close"
