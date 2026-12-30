@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="220dp"
+    android:layout_width="240dp"
     android:layout_height="wrap_content"
     android:background="@drawable/history_action_bubble_background"
     android:elevation="10dp"
@@ -15,6 +15,25 @@
         android:textColor="?attr/text_second_color"
         android:textSize="14sp" />
 
+    <ScrollView
+        android:id="@+id/history_sum_result_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:scrollbars="vertical">
+
+        <!-- 完整的计算过程：分段/全部历史中各条结果相加 -->
+        <TextView
+            android:id="@+id/history_sum_result_process"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:lineSpacingExtra="2dp"
+            android:textColor="?attr/text_second_color"
+            android:textSize="14sp" />
+    </ScrollView>
+
+    <!-- 计算结果 -->
     <TextView
         android:id="@+id/history_sum_result_value"
         android:layout_width="match_parent"
@@ -23,10 +42,22 @@
         android:fontFamily="sans-serif-medium"
         android:gravity="end"
         android:includeFontPadding="false"
-        android:maxLines="3"
         android:textAlignment="viewEnd"
         android:textColor="?attr/text_color"
         android:textSize="@dimen/history_item_text_size" />
+
+    <!-- 量级标注，如 (万)、(十万)、(亿)；不足 5 位整数时不显示 -->
+    <TextView
+        android:id="@+id/history_sum_result_magnitude"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="end"
+        android:textAlignment="viewEnd"
+        android:textColor="?attr/text_second_color"
+        android:textSize="14sp"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/history_sum_result_close"

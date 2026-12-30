@@ -34,6 +34,7 @@ import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
+import android.widget.ScrollView
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
@@ -425,20 +426,22 @@ class MainActivity : AppCompatActivity() {
             }
             R.id.history_action_segment_sum -> {
                 dismissHistoryActionPopup()
-                val sum = computeSegmentSum(historyElement)
+                val values = computeSegmentValues(historyElement)
                 showHistorySumResultBubble(
                     anchor,
                     getString(R.string.history_sum_segment_title),
-                    formatHistorySum(sum)
+                    values,
+                    values.fold(BigDecimal.ZERO, BigDecimal::add)
                 )
             }
             R.id.history_action_all_sum -> {
                 dismissHistoryActionPopup()
-                val sum = computeAllHistorySum()
+                val values = computeAllHistoryValues()
                 showHistorySumResultBubble(
                     anchor,
                     getString(R.string.history_sum_all_title),
-                    formatHistorySum(sum)
+                    values,
+                    values.fold(BigDecimal.ZERO, BigDecimal::add)
                 )
             }
             R.id.history_action_copy_row -> {
@@ -633,10 +636,16 @@ class MainActivity : AppCompatActivity() {
         return normalized.toBigDecimalOrNull()
     }
 
-    private fun computeSegmentSum(historyElement: History): BigDecimal {
+    private fun collectHistoryValues(items: List<History>): List<BigDecimal> =
+        items.asSequence()
+            .filterNot { it.isNote }
+            .mapNotNull { parseHistoryResult(it.result) }
+            .toList()
+
+    private fun computeSegmentValues(historyElement: History): List<BigDecimal> {
         val items = historyAdapter.snapshot()
         val selectedIndex = items.indexOfFirst { it.id == historyElement.id }
-        if (selectedIndex < 0) return BigDecimal.ZERO
+        if (selectedIndex < 0) return emptyList()
 
         var precedingNoteIndex = -1
         for (index in selectedIndex downTo 0) {
@@ -653,43 +662,78 @@ class MainActivity : AppCompatActivity() {
                 break
             }
         }
-
-        return items.subList(segmentStart, segmentEnd)
-            .asSequence()
-            .filterNot { it.isNote }
-            .mapNotNull { parseHistoryResult(it.result) }
-            .fold(BigDecimal.ZERO, BigDecimal::add)
+        return collectHistoryValues(items.subList(segmentStart, segmentEnd))
     }
 
-    private fun computeAllHistorySum(): BigDecimal =
-        historyAdapter.snapshot()
-            .asSequence()
-            .filterNot { it.isNote }
-            .mapNotNull { parseHistoryResult(it.result) }
-            .fold(BigDecimal.ZERO, BigDecimal::add)
+    private fun computeAllHistoryValues(): List<BigDecimal> =
+        collectHistoryValues(historyAdapter.snapshot())
 
-    private fun formatHistorySum(value: BigDecimal): String {
+    private fun formatHistoryValue(value: BigDecimal): String {
         val normalized = if (value.compareTo(BigDecimal.ZERO) == 0) {
             BigDecimal.ZERO
         } else {
             value.stripTrailingZeros()
         }
         val plain = normalized.toPlainString().replace(".", decimalSeparatorSymbol)
-        val formatted = formatNumberForDisplay(plain)
-        val annotation = ResultAnnotation.annotationFor(value).orEmpty()
-        return if (annotation.isEmpty()) formatted else "$formatted $annotation"
+        return formatNumberForDisplay(plain)
     }
 
-    private fun showHistorySumResultBubble(anchor: View, title: String, result: String) {
+    // 求和过程：把参与求和的各条结果按原顺序用 “ + ” 连接（负数加括号）
+    private fun formatHistoryProcess(values: List<BigDecimal>): String {
+        if (values.isEmpty()) return formatHistoryValue(BigDecimal.ZERO)
+        return values.joinToString(" + ") { value ->
+            val formatted = formatHistoryValue(value)
+            if (formatted.startsWith("-")) "($formatted)" else formatted
+        }
+    }
+
+    private fun showHistorySumResultBubble(
+        anchor: View,
+        title: String,
+        values: List<BigDecimal>,
+        sum: BigDecimal
+    ) {
         dismissHistoryActionPopup()
         val content = layoutInflater.inflate(R.layout.history_sum_result_popup, null)
         content.findViewById<TextView>(R.id.history_sum_result_title).text = title
-        content.findViewById<TextView>(R.id.history_sum_result_value).text = result
+        content.findViewById<TextView>(R.id.history_sum_result_process).text = formatHistoryProcess(values)
+        content.findViewById<TextView>(R.id.history_sum_result_value).text =
+            "= ${formatHistoryValue(sum)}"
+        val magnitudeView = content.findViewById<TextView>(R.id.history_sum_result_magnitude)
+        val annotation = ResultAnnotation.annotationFor(sum)
+        if (annotation == null) {
+            magnitudeView.visibility = View.GONE
+        } else {
+            magnitudeView.text = annotation
+            magnitudeView.visibility = View.VISIBLE
+        }
 
         val density = resources.displayMetrics.density
+        val popupWidth = (240f * density).toInt()
+        val maxPopupHeight = (resources.displayMetrics.heightPixels * 0.6f).toInt()
+        // 以固定气泡宽度测量，保证换行结果与最终显示一致
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        var popupHeight = content.measuredHeight
+        if (popupHeight > maxPopupHeight) {
+            // 计算过程过长时限制气泡高度，内容在气泡内滚动，保证过程完整可读
+            val scrollView = content.findViewById<ScrollView>(R.id.history_sum_result_scroll)
+            val fixedHeight = popupHeight - scrollView.measuredHeight
+            scrollView.layoutParams = scrollView.layoutParams.apply {
+                height = (maxPopupHeight - fixedHeight).coerceAtLeast(0)
+            }
+            content.measure(
+                View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(maxPopupHeight, View.MeasureSpec.AT_MOST)
+            )
+            popupHeight = content.measuredHeight.coerceAtMost(maxPopupHeight)
+        }
+
         val popup = PopupWindow(
             content,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
+            popupWidth,
             ViewGroup.LayoutParams.WRAP_CONTENT,
             true
         ).apply {
@@ -705,12 +749,6 @@ class MainActivity : AppCompatActivity() {
             popup.dismiss()
         }
 
-        val maxWidth = (resources.displayMetrics.widthPixels - 16f * density).toInt()
-        content.measure(
-            View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        )
-        val popupHeight = content.measuredHeight
         val anchorLocation = IntArray(2)
         anchor.getLocationOnScreen(anchorLocation)
         val spaceBelow = resources.displayMetrics.heightPixels -
