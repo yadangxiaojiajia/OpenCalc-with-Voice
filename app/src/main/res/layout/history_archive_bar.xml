@@ -22,6 +22,13 @@
             style="@style/HistoryArchiveBarButton"
             android:text="@string/history_archive_save" />
 
+        <View
+            android:layout_width="1dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center_vertical"
+            android:alpha="0.35"
+            android:background="?attr/text_third_color" />
+
         <TextView
             android:id="@+id/historyArchiveLoadButton"
             style="@style/HistoryArchiveBarButton"

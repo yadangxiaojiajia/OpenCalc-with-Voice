@@ -629,7 +629,25 @@ class MainActivity : AppCompatActivity() {
         } else {
             scroll.visibility = View.VISIBLE
             emptyText.visibility = View.GONE
-            archives.forEach { archive ->
+            val density = resources.displayMetrics.density
+            val dividerColor = resolveThemeColor(R.attr.text_third_color, R.color.text_third_color)
+            val dividerInset = (14f * density).toInt()
+            archives.forEachIndexed { index, archive ->
+                if (index > 0) {
+                    // 相邻存档之间加细分隔线，与条目文字左边缘对齐
+                    val divider = View(this).apply {
+                        alpha = 0.3f
+                        setBackgroundColor(dividerColor)
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            (1f * density).toInt().coerceAtLeast(1)
+                        ).apply {
+                            marginStart = dividerInset
+                            marginEnd = dividerInset
+                        }
+                    }
+                    container.addView(divider)
+                }
                 val row = layoutInflater.inflate(
                     R.layout.history_archive_item,
                     container,
